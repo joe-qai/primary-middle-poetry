@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>诗词闯关 · 飞花令 · 墨韵</title>
+<meta name="description" content="墨韵诗词闯关：五关试炼（补句、猜作者、飞花令、限时混合）与限时飞花令小游戏，诗库取自墨韵全集，纯前端离线可玩。">
+<link rel="icon" href="data:,">
+<style>
+  :root {
+    --ink: #20201d; --ink-2: #46443e; --ink-3: #6f6b62; --ink-4: #9a958a;
+    --paper: #f6f1e7; --paper-2: #efe7d6; --card: #fffdf8;
+    --line: rgba(60, 45, 20, 0.10); --line-2: rgba(60, 45, 20, 0.20);
+    --accent: #a8342a; --accent-2: #c4594d; --accent-bg: rgba(168, 52, 42, 0.07);
+    --jade: #2f6f5e; --jade-bg: rgba(47, 111, 94, 0.09);
+    --gold: #a5781f; --gold-bg: rgba(181, 133, 43, 0.12);
+    --serif: 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'STSong', 'SimSun', serif;
+    --sans: 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', 'Heiti SC', sans-serif;
+    --shadow-1: 0 1px 2px rgba(60, 45, 20, 0.05), 0 10px 26px -18px rgba(60, 45, 20, 0.4);
+    --shadow-2: 0 2px 6px rgba(60, 45, 20, 0.06), 0 20px 36px -20px rgba(60, 45, 20, 0.45);
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0; min-height: 100vh; color: var(--ink); line-height: 1.7;
+    font-family: var(--sans); font-size: 16px;
+    background-color: var(--paper);
+    background-image:
+      radial-gradient(1100px 560px at 6% -10%, rgba(47, 111, 94, 0.07), transparent 62%),
+      radial-gradient(900px 520px at 100% 0%, rgba(168, 52, 42, 0.055), transparent 62%),
+      radial-gradient(820px 520px at 50% 112%, rgba(181, 133, 43, 0.08), transparent 60%);
+    background-attachment: fixed;
+  }
+  body::after {
+    content: ''; position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background-image: repeating-linear-gradient(0deg, rgba(110, 90, 50, 0.022) 0 1px, transparent 1px 4px);
+  }
+  button { font: inherit; color: inherit; }
+  a { color: inherit; }
+  h1, h2, h3, p { margin: 0; }
+
+  /* ============ 顶栏 ============ */
+  .topbar {
+    position: sticky; top: 0; z-index: 30;
+    display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+    padding: 0.5rem 1.2rem;
+    background: rgba(246, 241, 231, 0.88); backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+  }
+  .brand { display: inline-flex; align-items: center; gap: 0.55rem; text-decoration: none; font-family: var(--serif); font-weight: 700; letter-spacing: 0.1em; font-size: 1rem; min-height: 44px; }
+  .mini-seal { width: 1.85rem; height: 1.85rem; border-radius: 6px; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 0.95rem; box-shadow: 0 2px 8px rgba(168, 52, 42, 0.28); }
+  .top-link { text-decoration: none; font-size: 0.82rem; color: var(--ink-3); display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.2rem; letter-spacing: 0.04em; }
+  .top-link:hover { color: var(--accent); }
+
+  /* ============ 屏幕切换 ============ */
+  .screen { display: none; position: relative; z-index: 1; }
+  .screen.on { display: block; animation: screenIn 0.34s ease both; }
+  @keyframes screenIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .inner { max-width: 1040px; margin: 0 auto; padding: 0 1.15rem 4.5rem; }
+  .narrow { max-width: 760px; }
+
+  /* ============ 首页 ============ */
+  .hero { position: relative; overflow: hidden; padding: 3rem 0 1.5rem; }
+  .hero-watermark {
+    position: absolute; right: -4%; top: -14%; z-index: 0;
+    font-family: var(--serif); font-weight: 700; line-height: 1;
+    font-size: clamp(15rem, 38vw, 30rem); color: rgba(32, 32, 29, 0.042);
+    user-select: none; pointer-events: none;
+  }
+  .hero-inner { position: relative; z-index: 1; max-width: 860px; margin: 0 auto; padding: 0 1.15rem; text-align: center; }
+  .kicker { display: flex; align-items: center; justify-content: center; gap: 0.85rem; font-size: 0.78rem; letter-spacing: 0.36em; color: var(--ink-3); text-indent: 0.36em; margin-bottom: 0.9rem; }
+  .kicker::before, .kicker::after { content: ''; width: 2.4rem; height: 1px; background: var(--line-2); flex: none; }
+  .hero-title { font-family: var(--serif); font-weight: 700; font-size: clamp(2.7rem, 9vw, 4.7rem); letter-spacing: 0.14em; text-indent: 0.14em; line-height: 1.18; }
+  .hero-title .accent { color: var(--accent); }
+  .hero-lead { margin-top: 0.55rem; font-size: 0.95rem; color: var(--ink-3); letter-spacing: 0.06em; }
+  .hero-stats { display: flex; justify-content: center; gap: clamp(1.1rem, 4.6vw, 2.8rem); flex-wrap: wrap; margin: 1.7rem 0 2rem; }
+  .hero-stats div { display: flex; flex-direction: column; align-items: center; min-width: 4.3rem; }
+  .hero-stats b { font-family: var(--serif); font-size: 1.55rem; font-weight: 700; line-height: 1.25; }
+  .hero-stats span { font-size: 0.72rem; color: var(--ink-3); letter-spacing: 0.14em; }
+
+  .mode-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; max-width: 740px; margin: 0 auto; }
+  .mode-card {
+    display: flex; align-items: center; gap: 1rem; text-align: left; width: 100%;
+    padding: 1.2rem 1.25rem; border: 1px solid var(--line); border-radius: 16px;
+    background: var(--card); box-shadow: var(--shadow-1); cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  }
+  .mode-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-2); border-color: var(--line-2); }
+  .mode-glyph { flex: none; width: 3.3rem; height: 3.3rem; border-radius: 12px; display: grid; place-items: center; font-family: var(--serif); font-size: 1.55rem; font-weight: 700; color: #fff; }
+  .mode-card.quiz .mode-glyph { background: var(--accent); box-shadow: 0 4px 12px rgba(168, 52, 42, 0.28); }
+  .mode-card.fhl .mode-glyph { background: var(--jade); box-shadow: 0 4px 12px rgba(47, 111, 94, 0.28); }
+  .mode-body { min-width: 0; }
+  .mode-body b { display: block; font-family: var(--serif); font-size: 1.18rem; letter-spacing: 0.06em; }
+  .mode-body em { display: block; font-style: normal; font-size: 0.82rem; color: var(--ink-3); line-height: 1.55; margin-top: 0.12rem; }
+  .mode-meta { display: block; font-size: 0.74rem; color: var(--gold); margin-top: 0.3rem; letter-spacing: 0.04em; }
+
+  .daily {
+    margin: 2rem auto 0; max-width: 640px; text-align: left;
+    padding: 0.85rem 1.25rem; border-left: 3px solid var(--accent); border-radius: 0 10px 10px 0;
+    background: linear-gradient(90deg, rgba(168, 52, 42, 0.05), rgba(168, 52, 42, 0.01) 70%, transparent);
+  }
+  .dl-tag { display: block; font-size: 0.68rem; letter-spacing: 0.28em; color: var(--accent); margin-bottom: 0.1rem; }
+  .dl-line { font-family: var(--serif); font-size: 1rem; letter-spacing: 0.04em; }
+  .dl-src { font-family: var(--sans); font-size: 0.76rem; color: var(--ink-3); margin-left: 0.45rem; white-space: nowrap; }
+  .kbd-hint { margin-top: 1.8rem; font-size: 0.74rem; color: var(--ink-4); letter-spacing: 0.08em; }
+
+  /* ============ 子页标题 / 通用按钮 ============ */
+  .sc-head { display: flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; padding: 1.6rem 0 1.1rem; }
+  .sc-head h2 { font-family: var(--serif); font-size: 1.55rem; letter-spacing: 0.12em; }
+  .sc-head p { font-size: 0.8rem; color: var(--ink-3); flex-basis: 100%; margin-top: -0.5rem; }
+  .btn-ghost {
+    background: none; border: 1px solid var(--line-2); border-radius: 22px;
+    padding: 0 1rem; min-height: 44px; font-size: 0.82rem; color: var(--ink-2);
+    cursor: pointer; letter-spacing: 0.04em; transition: border-color 0.15s, color 0.15s, background 0.15s;
+  }
+  .btn-ghost:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-bg); }
+  .btn-main {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 0 1.9rem; min-height: 46px; border: none; border-radius: 24px;
+    background: var(--accent); color: #fff; font-size: 0.95rem; letter-spacing: 0.1em;
+    cursor: pointer; box-shadow: 0 3px 12px rgba(168, 52, 42, 0.3);
+    transition: background 0.15s, transform 0.15s;
+  }
+  .btn-main:hover { background: #8f2b22; transform: translateY(-1px); }
+
+  /* ============ 关卡列表 ============ */
+  .lv-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.75rem; }
+  .lv {
+    display: flex; align-items: center; gap: 0.95rem; width: 100%; text-align: left;
+    padding: 0.95rem 1.1rem; background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    cursor: pointer; box-shadow: var(--shadow-1);
+    transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+  }
+  .lv:hover:not([disabled]) { transform: translateY(-2px); border-color: var(--accent); box-shadow: var(--shadow-2); }
+  .lv[disabled] { opacity: 0.55; cursor: not-allowed; }
+  .lv-no { flex: none; width: 2.6rem; height: 2.6rem; border-radius: 50%; border: 1.5px solid var(--accent); color: var(--accent); display: grid; place-items: center; font-family: var(--serif); font-size: 1.12rem; font-weight: 700; }
+  .lv[disabled] .lv-no { border-color: var(--ink-4); color: var(--ink-4); }
+  .lv-main { flex: 1; min-width: 0; }
+  .lv-main b { display: block; font-family: var(--serif); font-size: 1.08rem; letter-spacing: 0.06em; }
+  .lv-main span { display: block; font-size: 0.78rem; color: var(--ink-3); }
+  .lv-side { flex: none; text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 0.1rem; }
+  .lv-stars { font-size: 0.95rem; letter-spacing: 0.12em; color: var(--gold); line-height: 1.4; }
+  .lv-stars .off { color: rgba(60, 45, 20, 0.16); }
+  .lv-go { font-size: 0.74rem; color: var(--ink-3); letter-spacing: 0.04em; }
+
+  /* ============ 答题 ============ */
+  .q-top { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 1.3rem 0 0.7rem; }
+  .q-meta { display: flex; align-items: center; gap: 0.55rem; font-size: 0.8rem; color: var(--ink-3); letter-spacing: 0.04em; }
+  .q-meta #qProg { font-family: var(--serif); font-size: 0.95rem; color: var(--ink-2); }
+  .q-combo { font-size: 0.74rem; color: var(--accent); background: var(--accent-bg); border-radius: 20px; padding: 0.15rem 0.7rem; opacity: 0; transition: opacity 0.2s; white-space: nowrap; }
+  .q-combo.on { opacity: 1; }
+  .q-dots { display: flex; gap: 0.35rem; margin-bottom: 0.8rem; }
+  .q-dots i { flex: 1; height: 4px; border-radius: 3px; background: rgba(60, 45, 20, 0.11); transition: background 0.3s; }
+  .q-dots i.cur { background: var(--gold); }
+  .q-dots i.ok { background: var(--jade); }
+  .q-dots i.no { background: var(--accent); }
+  .q-timer { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.85rem; }
+  .q-timer-track { flex: 1; height: 6px; border-radius: 4px; background: rgba(60, 45, 20, 0.1); overflow: hidden; }
+  .q-timer-track i { display: block; height: 100%; width: 100%; background: var(--jade); transition: width 0.1s linear; }
+  .q-timer.low .q-timer-track i { background: var(--accent); }
+  .q-timer span { font-size: 0.76rem; color: var(--ink-3); min-width: 2.6rem; text-align: right; font-variant-numeric: tabular-nums; }
+
+  .q-card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 18px;
+    padding: 1.7rem 1.3rem 1.5rem; text-align: center; box-shadow: var(--shadow-1);
+  }
+  .q-kind { font-size: 0.72rem; letter-spacing: 0.3em; text-indent: 0.3em; color: var(--accent); margin-bottom: 0.9rem; }
+  .q-prompt { font-family: var(--serif); font-size: clamp(1.45rem, 4.8vw, 2.05rem); line-height: 1.7; letter-spacing: 0.06em; }
+  .q-prompt .blank { color: var(--ink-4); border-bottom: 2px dashed var(--line-2); padding: 0 0.12em; letter-spacing: 0.06em; }
+  .q-prompt .ling-char {
+    display: inline-grid; place-items: center; width: 2.15em; height: 2.15em; border-radius: 14px;
+    background: var(--accent); color: #fff; font-size: 1.12em; box-shadow: 0 6px 18px -6px rgba(168, 52, 42, 0.55);
+  }
+  .q-hint { margin-top: 0.7rem; font-size: 0.82rem; color: var(--ink-3); letter-spacing: 0.04em; }
+
+  .q-opts { display: grid; gap: 0.62rem; margin-top: 1rem; }
+  .opt {
+    display: flex; align-items: center; gap: 0.85rem; width: 100%; text-align: left;
+    padding: 0.7rem 1rem; min-height: 52px; border: 1.5px solid var(--line); border-radius: 12px;
+    background: var(--card); cursor: pointer; font-family: var(--serif);
+    font-size: 1.06rem; letter-spacing: 0.04em; line-height: 1.55;
+    transition: border-color 0.15s, background 0.15s, transform 0.15s, opacity 0.2s;
+  }
+  .opt:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-bg); transform: translateX(2px); }
+  .opt:disabled { cursor: default; }
+  .opt-key { flex: none; width: 1.7rem; height: 1.7rem; border-radius: 50%; border: 1px solid var(--line-2); display: grid; place-items: center; font-family: var(--sans); font-size: 0.72rem; color: var(--ink-3); }
+  .opt.dim { opacity: 0.42; }
+  .opt.right { border-color: var(--jade); background: var(--jade-bg); }
+  .opt.right .opt-key { background: var(--jade); border-color: var(--jade); color: #fff; }
+  .opt.wrong { border-color: var(--accent); background: var(--accent-bg); }
+  .opt.wrong .opt-key { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  .q-fb { margin-top: 0.9rem; border-radius: 14px; }
+  .q-fb.on { padding: 0.95rem 1.1rem; background: var(--jade-bg); border: 1px solid rgba(47, 111, 94, 0.22); animation: fbIn 0.22s ease both; }
+  .q-fb.on.bad { background: var(--accent-bg); border-color: rgba(168, 52, 42, 0.22); }
+  @keyframes fbIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+  .fb-verdict { font-family: var(--serif); font-size: 1.05rem; font-weight: 700; letter-spacing: 0.08em; color: var(--jade); }
+  .q-fb.bad .fb-verdict { color: var(--accent); }
+  .fb-sum { margin-top: 0.25rem; font-family: var(--serif); font-size: 0.98rem; letter-spacing: 0.03em; }
+  .fb-sum b { color: var(--accent); font-weight: 700; }
+  .fb-sum .gain { font-family: var(--sans); font-size: 0.76rem; color: var(--jade); margin-left: 0.45rem; white-space: nowrap; }
+  .fb-src { margin-top: 0.3rem; font-size: 0.82rem; color: var(--ink-2); }
+  .fb-trans { margin-top: 0.25rem; font-size: 0.8rem; color: var(--ink-3); line-height: 1.65; }
+  .fb-actions { margin-top: 0.65rem; }
+  .btn-listen {
+    background: none; border: 1px solid rgba(47, 111, 94, 0.35); color: var(--jade);
+    border-radius: 20px; padding: 0 0.95rem; min-height: 40px; font-size: 0.78rem; cursor: pointer;
+    transition: background 0.15s;
+  }
+  .btn-listen:hover { background: rgba(47, 111, 94, 0.1); }
+  .btn-listen.playing { background: var(--jade); color: #fff; }
+  .q-next-wrap { display: flex; justify-content: center; margin-top: 1.15rem; }
+
+  /* ============ 结算 ============ */
+  .res-card {
+    max-width: 580px; margin: 2.2rem auto 0; padding: 2.1rem 1.3rem 1.8rem; text-align: center;
+    background: var(--card); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--shadow-2);
+  }
+  .res-stars { font-size: 2.5rem; letter-spacing: 0.24em; text-indent: 0.24em; color: var(--gold); line-height: 1.2; }
+  .res-stars .off { color: rgba(60, 45, 20, 0.14); }
+  .res-card h2 { font-family: var(--serif); font-size: 1.6rem; letter-spacing: 0.12em; text-indent: 0.12em; margin-top: 0.35rem; }
+  .res-sub { font-size: 0.8rem; color: var(--ink-3); margin-top: 0.2rem; letter-spacing: 0.06em; }
+  .res-kicker { font-size: 0.85rem; color: var(--ink-3); letter-spacing: 0.06em; }
+  .res-nums { display: flex; justify-content: center; gap: clamp(1.2rem, 5vw, 2.6rem); flex-wrap: wrap; margin: 1.4rem 0 0.3rem; }
+  .res-nums div { display: flex; flex-direction: column; align-items: center; }
+  .res-nums b { font-family: var(--serif); font-size: 1.5rem; line-height: 1.3; }
+  .res-nums span { font-size: 0.72rem; color: var(--ink-3); letter-spacing: 0.1em; }
+  .res-new { display: inline-block; margin-top: 0.5rem; font-size: 0.78rem; color: var(--accent); letter-spacing: 0.14em; }
+  .res-acts { display: flex; justify-content: center; gap: 0.65rem; flex-wrap: wrap; margin-top: 1.5rem; }
+
+  /* ============ 飞花令 ============ */
+  .ling-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 0.7rem; }
+  .ling-chip {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.15rem;
+    padding: 0.7rem 0.4rem; min-height: 88px; border: 1px solid var(--line); border-radius: 14px;
+    background: var(--card); cursor: pointer; box-shadow: var(--shadow-1);
+    transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+  }
+  .ling-chip b { font-family: var(--serif); font-size: 1.7rem; font-weight: 700; line-height: 1.25; }
+  .ling-chip span { font-size: 0.68rem; color: var(--ink-4); }
+  .ling-chip:hover { transform: translateY(-3px); border-color: var(--accent); background: var(--accent-bg); }
+  .fhl-rule { margin-top: 1.2rem; font-size: 0.78rem; color: var(--ink-3); line-height: 1.8; }
+  .fhl-rule b { color: var(--ink-2); }
+
+  .fhl-top { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 1.3rem 0 0.7rem; }
+  .fhl-ling { display: flex; align-items: center; gap: 0.5rem; font-family: var(--serif); font-size: 1rem; letter-spacing: 0.08em; color: var(--ink-2); }
+  .fhl-ling b { display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 9px; background: var(--accent); color: #fff; font-size: 1.2rem; }
+  .fhl-time { display: flex; align-items: baseline; gap: 0.15rem; font-family: var(--serif); }
+  .fhl-time b { font-size: 1.55rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .fhl-time span { font-size: 0.74rem; color: var(--ink-3); }
+  .fhl-time.low b { color: var(--accent); animation: lowPulse 0.9s ease-in-out infinite; }
+  @keyframes lowPulse { 50% { opacity: 0.45; } }
+  .fhl-bar { height: 5px; border-radius: 3px; background: rgba(60, 45, 20, 0.1); overflow: hidden; margin-bottom: 0.85rem; }
+  .fhl-bar i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, var(--jade), var(--gold)); }
+  .fhl-info { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; font-size: 0.8rem; color: var(--ink-3); margin-bottom: 0.75rem; }
+  .fhl-info b { font-family: var(--serif); font-size: 1.25rem; color: var(--ink); }
+  .fhl-combo { font-size: 0.76rem; color: var(--accent); opacity: 0; transition: opacity 0.2s; }
+  .fhl-combo.on { opacity: 1; }
+  .fhl-board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; }
+  .fhl-card {
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    min-height: 82px; padding: 0.55rem 0.45rem; border: 1.5px solid var(--line); border-radius: 12px;
+    background: var(--card); font-family: var(--serif); font-size: clamp(0.92rem, 2.7vw, 1.06rem);
+    letter-spacing: 0.02em; line-height: 1.55; cursor: pointer; color: var(--ink);
+    transition: transform 0.15s, border-color 0.15s, background 0.15s, opacity 0.2s;
+  }
+  .fhl-card:hover:not(:disabled) { transform: translateY(-2px); border-color: var(--gold); }
+  .fhl-card.ok { border-color: var(--jade); background: var(--jade-bg); color: var(--jade); font-weight: 600; cursor: default; }
+  .fhl-card.missed { opacity: 0.34; border-style: dashed; cursor: default; }
+  .fhl-card.shake { animation: shake 0.32s ease; }
+  @keyframes shake { 20% { transform: translateX(-4px); } 45% { transform: translateX(4px); } 70% { transform: translateX(-2px); } 90% { transform: translateX(2px); } }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 2.2rem; z-index: 60; transform: translateX(-50%) translateY(12px);
+    background: var(--ink); color: #fff; font-size: 0.82rem; padding: 0.55rem 1.15rem; border-radius: 22px;
+    opacity: 0; pointer-events: none; transition: opacity 0.22s ease, transform 0.22s ease; max-width: 86vw; text-align: center;
+  }
+  .toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ============ 响应式 ============ */
+  @media (max-width: 640px) {
+    .mode-grid { grid-template-columns: 1fr; }
+    .hero { padding-top: 2.2rem; }
+    .hero-watermark { top: -8%; right: -12%; }
+    .sc-head h2 { font-size: 1.35rem; }
+    .opt { font-size: 1.02rem; }
+    .fhl-board { gap: 0.45rem; }
+    .fhl-card { min-height: 78px; padding: 0.45rem 0.35rem; }
+  }
+  @media (max-width: 380px) {
+    .fhl-card { font-size: 0.9rem; }
+    .lv-main b { font-size: 1rem; }
+  }
+  @media (hover: none) {
+    .kbd-hint { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="../index.html"><span class="mini-seal" aria-hidden="true">墨</span><span>墨韵 · 诗社</span></a>
+  <a class="top-link" href="../index.html">回到诗集 →</a>
+</header>
+
+<main id="app">
+
+  <!-- ============ 首页 ============ -->
+  <section class="screen on" id="scr-home">
+    <div class="hero">
+      <div class="hero-watermark" aria-hidden="true">诗</div>
+      <div class="hero-inner">
+        <p class="kicker">以诗为戏 · 以词为友</p>
+        <h1 class="hero-title">诗词<span class="accent">闯关</span></h1>
+        <p class="hero-lead">五关试炼 · 十二枚令字 · 诗库随机出题</p>
+        <div class="hero-stats">
+          <div><b id="statWorks">—</b><span>篇目入题</span></div>
+          <div><b>5</b><span>关试炼</span></div>
+          <div><b>12</b><span>枚令字</span></div>
+          <div><b id="statBest">0</b><span>最高得分</span></div>
+        </div>
+        <div class="mode-grid">
+          <button class="mode-card quiz" type="button" data-go="levels">
+            <span class="mode-glyph" aria-hidden="true">闯</span>
+            <span class="mode-body">
+              <b>五关闯关</b>
+              <em>补句 · 猜作者 · 飞花令 · 限时混合</em>
+              <span class="mode-meta" id="quizMeta">已通关 0 / 5 关</span>
+            </span>
+          </button>
+          <button class="mode-card fhl" type="button" data-go="fhl-pick">
+            <span class="mode-glyph" aria-hidden="true">令</span>
+            <span class="mode-body">
+              <b>飞花令</b>
+              <em>60 秒限时，在诗堆里挑出含令字的诗句</em>
+              <span class="mode-meta" id="fhlMeta">最佳 0 句</span>
+            </span>
+          </button>
+        </div>
+        <aside class="daily" id="dailyCard" hidden></aside>
+        <p class="kbd-hint">键盘 1–4 选答案 · Enter 下一题 · Esc 返回</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 关卡 ============ -->
+  <section class="screen" id="scr-levels">
+    <div class="inner narrow">
+      <div class="sc-head">
+        <button class="btn-ghost" type="button" data-back="home">← 返回</button>
+        <h2>五关试炼</h2>
+        <p>每关 5 题 · 正确率 60% 以上过关，并解锁下一关</p>
+      </div>
+      <ol class="lv-list" id="lvList"></ol>
+    </div>
+  </section>
+
+  <!-- ============ 答题 ============ -->
+  <section class="screen" id="scr-quiz">
+    <div class="inner narrow">
+      <div class="q-top">
+        <button class="btn-ghost" type="button" id="qQuit">← 退出</button>
+        <div class="q-meta"><span id="qLevel"></span><span id="qProg"></span></div>
+        <span class="q-combo" id="qCombo">连击 ×0</span>
+      </div>
+      <div class="q-dots" id="qDots" aria-hidden="true"></div>
+      <div class="q-timer" id="qTimerWrap" hidden>
+        <div class="q-timer-track"><i id="qTimerBar"></i></div>
+        <span id="qTimerTxt">20s</span>
+      </div>
+      <div class="q-card">
+        <div class="q-kind" id="qKind"></div>
+        <div class="q-prompt" id="qPrompt"></div>
+        <div class="q-hint" id="qHint"></div>
+      </div>
+      <div class="q-opts" id="qOpts"></div>
+      <div class="q-fb" id="qFb" aria-live="polite"></div>
+      <div class="q-next-wrap"><button class="btn-main" type="button" id="qNext" hidden>下一题 →</button></div>
+    </div>
+  </section>
+
+  <!-- ============ 闯关结算 ============ -->
+  <section class="screen" id="scr-result">
+    <div class="inner narrow">
+      <div class="res-card">
+        <div class="res-stars" id="resStars" aria-hidden="true">★★★</div>
+        <h2 id="resTitle">过关啦！</h2>
+        <p class="res-sub" id="resSub"></p>
+        <div class="res-nums">
+          <div><b id="resScore">0</b><span>本关得分</span></div>
+          <div><b id="resRight">0/5</b><span>答对题数</span></div>
+          <div><b id="resCombo">0</b><span>最高连击</span></div>
+        </div>
+        <p class="res-new" id="resNew" hidden>新纪录！</p>
+        <div class="res-acts">
+          <button class="btn-ghost" type="button" id="resRetry">再挑战一次</button>
+          <button class="btn-main" type="button" id="resNext">下一关 →</button>
+          <button class="btn-ghost" type="button" id="resBack">返回五关</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 飞花令 · 选令字 ============ -->
+  <section class="screen" id="scr-fhl-pick">
+    <div class="inner narrow">
+      <div class="sc-head">
+        <button class="btn-ghost" type="button" data-back="home">← 返回</button>
+        <h2>飞花令</h2>
+        <p>挑一枚令字，60 秒内点出所有含这个字的诗句</p>
+      </div>
+      <div class="ling-grid" id="lingGrid"></div>
+      <p class="fhl-rule">规则：点对一句 <b>+3 秒</b>，点错一句 <b>−4 秒</b>；清空台面再 <b>+3 秒</b>并换一批新题。</p>
+    </div>
+  </section>
+
+  <!-- ============ 飞花令 · 游戏 ============ -->
+  <section class="screen" id="scr-fhl-play">
+    <div class="inner narrow">
+      <div class="fhl-top">
+        <button class="btn-ghost" type="button" id="fhlLeave">← 换令字</button>
+        <div class="fhl-ling">令字 <b id="fhlChar">月</b></div>
+        <div class="fhl-time" id="fhlTimeWrap"><b id="fhlTime">60</b><span>秒</span></div>
+      </div>
+      <div class="fhl-bar"><i id="fhlBarFill"></i></div>
+      <div class="fhl-info">
+        <span>已拾 <b id="fhlScore">0</b> 句</span>
+        <span class="fhl-combo" id="fhlCombo"></span>
+        <span>最佳 <b id="fhlBestNow">0</b> 句</span>
+      </div>
+      <div class="fhl-board" id="fhlBoard"></div>
+      <p class="fhl-rule">点出所有含「<span id="fhlTipText">月</span>」字的诗句 · 点对 +3 秒 · 点错 −4 秒</p>
+    </div>
+  </section>
+
+  <!-- ============ 飞花令 · 结算 ============ -->
+  <section class="screen" id="scr-fhl-result">
+    <div class="inner narrow">
+      <div class="res-card">
+        <p class="res-kicker">飞花令 · 令字「<span id="fhlResChar">月</span>」</p>
+        <div class="res-nums">
+          <div><b id="fhlResScore">0</b><span>拾得诗句</span></div>
+          <div><b id="fhlResCombo">0</b><span>最长连对</span></div>
+          <div><b id="fhlResBest">0</b><span>历史最佳</span></div>
+        </div>
+        <p class="res-new" id="fhlResNew" hidden>新纪录！</p>
+        <div class="res-acts">
+          <button class="btn-main" type="button" id="fhlAgain">再来一局</button>
+          <button class="btn-ghost" type="button" id="fhlChange">换个令字</button>
+          <button class="btn-ghost" type="button" id="fhlHome">回首页</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<noscript><p style="text-align:center;padding:2rem">诗词闯关需要启用 JavaScript 才能玩哦～</p></noscript>
+
+<script src="../data.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  /* ============================================================
+     小工具
+     ============================================================ */
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const rand = arr => arr[Math.floor(Math.random() * arr.length)];
+  function shuffle(list) {
+    const a = list.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = (Math.random() * (i + 1)) | 0;
+      const t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function pickN(pool, n, pred) {
+    const out = [];
+    for (const x of shuffle(pool)) {
+      if (out.length >= n) break;
+      if (pred && !pred(x)) continue;
+      if (out.indexOf(x) >= 0) continue;
+      out.push(x);
+    }
+    return out;
+  }
+
+  /* ============================================================
+     数据：从 data.js（window.POETRY_DATA）派生题池
+     ============================================================ */
+  const D = window.POETRY_DATA || {};
+  const WORKS = [];
+  [['poems', D.poems], ['highschool_poems', D.highschool_poems], ['modern_poems', D.modern_poems], ['foreign_poems', D.foreign_poems], ['extras', D.extras]]
+    .forEach(pair => (pair[1] || []).forEach(it => WORKS.push(Object.assign({}, it, { _cat: pair[0] }))));
+
+  const byId = {};
+  WORKS.forEach(w => { if (w.id && !byId[w.id]) byId[w.id] = w; });
+
+  const plainText = s => String(s || '').replace(/\{[^}]*\}/g, '');
+  const SPLIT = /[，。！？；：、,.!?;:]+/;
+  const LING_CHARS = ['月', '风', '花', '春', '山', '水', '云', '雪', '江', '雨', '天', '柳'];
+
+  const clauseFirst = new Map();   // 句子 -> 首次出现的篇目
+  const byLen = new Map();         // 句长 -> [句子]
+  const pairs = [];                // 上下句对（唯一）
+  const pairSeen = new Map();      // key -> 出现次数
+  const authors = [];              // 可作选项的作者
+  const authorSeen = new Set();
+  const charMap = {};              // 令字 -> [句子]
+  LING_CHARS.forEach(c => { charMap[c] = []; });
+
+  (function buildPools() {
+    for (const it of WORKS) {
+      if (!it.pinyin) continue;
+      if (it.author && it.author !== '佚名' && it.author.length <= 5 && !authorSeen.has(it.author)) {
+        authorSeen.add(it.author); authors.push(it.author);
+      }
+      const lines = plainText(it.pinyin).split('\n');
+      for (const raw of lines) {
+        const ln = raw.trim();
+        if (!ln) continue;
+        const parts = ln.split(SPLIT).map(s => s.trim()).filter(Boolean);
+        for (let i = 0; i + 1 < parts.length; i++) {
+          const a = parts[i], b = parts[i + 1];
+          if (a.length < 4 || a.length > 9 || b.length < 4 || b.length > 9 || a === b) continue;
+          const key = a + '|' + b;
+          const n = pairSeen.get(key) || 0;
+          pairSeen.set(key, n + 1);
+          if (n === 0) pairs.push({ prev: a, next: b, item: it });
+        }
+        for (const c of parts) {
+          if (c.length < 4 || c.length > 13) continue;
+          if (!clauseFirst.has(c)) clauseFirst.set(c, it);
+          if (c.length >= 5) {
+            let arr = byLen.get(c.length);
+            if (!arr) { arr = []; byLen.set(c.length, arr); }
+            arr.push(c);
+            for (const ch of LING_CHARS) if (c.indexOf(ch) >= 0) charMap[ch].push(c);
+          }
+        }
+      }
+    }
+    for (const [k, arr] of byLen) byLen.set(k, Array.from(new Set(arr)));
+    for (const ch of LING_CHARS) charMap[ch] = Array.from(new Set(charMap[ch]));
+  })();
+
+  /* ============================================================
+     出题
+     ============================================================ */
+  function qFill(dir) {
+    for (let t = 0; t < 80; t++) {
+      const p = rand(pairs);
+      const isNext = dir === 'next';
+      const ans = isNext ? p.next : p.prev;
+      const prompt = isNext ? p.prev : p.next;
+      if (ans.length < 4 || ans.length > 9) continue;
+      const pool = (byLen.get(ans.length) || []).filter(x => x !== ans && x !== prompt);
+      if (pool.length < 3) continue;
+      const ds = pickN(pool, 3);
+      if (ds.length < 3) continue;
+      return {
+        kind: isNext ? 'fill-next' : 'fill-prev',
+        label: isNext ? '补全下句' : '补全上句',
+        hint: isNext ? '选出紧接在后面的那一句' : '选出紧挨在前面的那一句',
+        promptHTML: isNext
+          ? esc(prompt) + '，<span class="blank">' + '？'.repeat(ans.length) + '</span>'
+          : '<span class="blank">' + '？'.repeat(ans.length) + '</span>，' + esc(prompt),
+        key: 'fill|' + prompt + '|' + ans,
+        options: shuffle([ans].concat(ds)),
+        answer: ans,
+        item: p.item
+      };
+    }
+    return null;
+  }
+
+  function qAuthor() {
+    for (let t = 0; t < 80; t++) {
+      const p = rand(pairs);
+      const it = p.item;
+      if (!it.author || it.author === '佚名' || it.author.length > 5) continue;
+      if (pairSeen.get(p.prev + '|' + p.next) !== 1) continue;
+      const others = pickN(authors, 3, a => a !== it.author);
+      if (others.length < 3) continue;
+      return {
+        kind: 'author', label: '知人论诗', hint: '这两句诗出自谁的笔下？',
+        promptHTML: '“' + esc(p.prev) + '，' + esc(p.next) + '”',
+        key: 'author|' + p.prev + '|' + p.next,
+        options: shuffle([it.author].concat(others)),
+        answer: it.author,
+        item: it
+      };
+    }
+    return null;
+  }
+
+  function qFeihua(usedChars) {
+    for (let t = 0; t < 80; t++) {
+      let chars = LING_CHARS.filter(c => charMap[c].length >= 12 && !(usedChars && usedChars.has(c)));
+      if (!chars.length) chars = LING_CHARS.filter(c => charMap[c].length >= 12);
+      const ch = rand(chars);
+      const ans = rand(charMap[ch]);
+      const pool = (byLen.get(ans.length) || []).filter(x => x !== ans && x.indexOf(ch) < 0);
+      if (pool.length < 3) continue;
+      const ds = pickN(pool, 3);
+      if (ds.length < 3) continue;
+      return {
+        kind: 'feihua', label: '飞花令', hint: '找出含有这个字的诗句',
+        promptHTML: '<span class="ling-char">' + esc(ch) + '</span>',
+        key: 'fhl|' + ch + '|' + ans,
+        char: ch,
+        options: shuffle([ans].concat(ds)),
+        answer: ans,
+        item: clauseFirst.get(ans) || null
+      };
+    }
+    return null;
+  }
+
+  const LEVELS = [
+    { id: 1, no: '一', name: '初识诗韵', desc: '读上句，选下句', kind: 'fill-next', count: 5, time: 0 },
+    { id: 2, no: '二', name: '妙笔接龙', desc: '补上句，也补下句', kind: 'fill-mix', count: 5, time: 0 },
+    { id: 3, no: '三', name: '知人论诗', desc: '由诗句猜出作者', kind: 'author', count: 5, time: 0 },
+    { id: 4, no: '四', name: '飞花令', desc: '找出含令字的诗句', kind: 'feihua', count: 5, time: 0 },
+    { id: 5, no: '五', name: '巅峰试炼', desc: '混合题型，每题限时 20 秒', kind: 'mixed', count: 6, time: 20 }
+  ];
+
+  function buildLevel(level) {
+    const qs = [], used = new Set(), usedChars = new Set();
+    let guard = 0;
+    while (qs.length < level.count && guard++ < 300) {
+      let kind = level.kind;
+      if (kind === 'fill-mix') kind = (qs.length % 2 === 0) ? 'fill-next' : 'fill-prev';
+      else if (kind === 'mixed') kind = rand(['fill-next', 'fill-prev', 'author', 'feihua']);
+      let q = null;
+      if (kind === 'fill-next') q = qFill('next');
+      else if (kind === 'fill-prev') q = qFill('prev');
+      else if (kind === 'author') q = qAuthor();
+      else q = qFeihua(usedChars);
+      if (!q) continue;
+      if (used.has(q.key)) continue;
+      used.add(q.key);
+      if (q.char) usedChars.add(q.char);
+      qs.push(q);
+    }
+    return qs.length === level.count ? qs : null;
+  }
+
+  /* ============================================================
+     存档
+     ============================================================ */
+  const STORE_KEY = 'moyun_game_v1';
+  const store = { stars: {}, best: 0, fhlBest: 0 };
+  try {
+    const raw = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
+    if (raw && typeof raw === 'object') {
+      store.stars = raw.stars && typeof raw.stars === 'object' ? raw.stars : {};
+      store.best = +raw.best || 0;
+      store.fhlBest = +raw.fhlBest || 0;
+    }
+  } catch (e) { /* 隐私模式等：忽略，按全新进度处理 */ }
+  function saveStore() {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {}
+  }
+
+  /* ============================================================
+     屏幕切换 / 提示
+     ============================================================ */
+  const SCREENS = ['home', 'levels', 'quiz', 'result', 'fhl-pick', 'fhl-play', 'fhl-result'];
+  let currentScreen = 'home';
+  function show(name) {
+    currentScreen = name;
+    SCREENS.forEach(s => {
+      const el = $('#scr-' + s);
+      if (el) el.classList.toggle('on', s === name);
+    });
+    window.scrollTo(0, 0);
+  }
+
+  let toastTimer = null;
+  function toast(msg) {
+    const el = $('#toast');
+    el.textContent = msg;
+    el.classList.add('on');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('on'), 1700);
+  }
+
+  /* ============================================================
+     首页
+     ============================================================ */
+  function renderDaily() {
+    const host = $('#dailyCard');
+    const KL = window.POETRY_KEY_LINES || {};
+    const ids = Object.keys(KL).filter(id => byId[id] && KL[id] && KL[id].length);
+    if (!ids.length) { host.hidden = true; return; }
+    const it = byId[rand(ids)];
+    const line = rand(KL[it.id]);
+    host.hidden = false;
+    host.innerHTML = '<span class="dl-tag">今日诗笺</span>' +
+      '<p class="dl-line">「' + esc(plainText(line)) + '」' +
+      '<span class="dl-src">—— ' + esc(it.dynasty ? it.dynasty + ' · ' : '') + esc(it.author) + '《' + esc(it.title) + '》</span></p>';
+  }
+
+  function renderHome() {
+    $('#statWorks').textContent = WORKS.length;
+    $('#statBest').textContent = store.best || 0;
+    const cleared = LEVELS.filter(l => (store.stars[l.id] || 0) > 0).length;
+    $('#quizMeta').textContent = '已通关 ' + cleared + ' / ' + LEVELS.length + ' 关';
+    $('#fhlMeta').textContent = '最佳 ' + (store.fhlBest || 0) + ' 句 · 60 秒限时';
+    renderDaily();
+  }
+
+  /* ============================================================
+     关卡列表
+     ============================================================ */
+  function levelUnlocked(idx) {
+    return idx === 0 || (store.stars[LEVELS[idx - 1].id] || 0) >= 1;
+  }
+  function renderLevels() {
+    const host = $('#lvList');
+    host.innerHTML = LEVELS.map(function (lv, idx) {
+      const st = store.stars[lv.id] || 0;
+      const open = levelUnlocked(idx);
+      const stars = '<span class="lv-stars" aria-label="' + st + ' 星">' + [1, 2, 3].map(i => i <= st ? '★' : '<span class="off">★</span>').join('') + '</span>';
+      const go = open ? (st > 0 ? '再挑战' : '去挑战') : '未解锁';
+      return '<li><button class="lv" type="button" data-lv="' + lv.id + '"' + (open ? '' : ' disabled') + '>' +
+        '<span class="lv-no" aria-hidden="true">' + lv.no + '</span>' +
+        '<span class="lv-main"><b>' + lv.name + '</b><span>' + lv.desc + ' · ' + lv.count + ' 题</span></span>' +
+        '<span class="lv-side">' + stars + '<span class="lv-go">' + go + '</span></span>' +
+        '</button></li>';
+    }).join('');
+    $$('.lv', host).forEach(btn => btn.addEventListener('click', function () {
+      if (btn.disabled) return;
+      startLevel(+btn.dataset.lv);
+    }));
+  }
+  function showLevels() { renderLevels(); show('levels'); }
+  function backHome() { renderHome(); show('home'); }
+
+  /* ============================================================
+     朗读试听（复用仓库内预生成音频）
+     ============================================================ */
+  let audioEl = null, audioId = null, audioBtn = null;
+  function stopAudio() {
+    if (audioEl) { try { audioEl.pause(); } catch (e) {} audioEl = null; }
+    if (audioBtn) { audioBtn.textContent = '▶ 听一听原诗'; audioBtn.classList.remove('playing'); audioBtn = null; }
+    audioId = null;
+  }
+  function toggleAudio(id, btn) {
+    if (audioId === id && audioEl && !audioEl.paused) { stopAudio(); return; }
+    stopAudio();
+    audioEl = new Audio('../audio/' + id + '.mp3');
+    audioId = id; audioBtn = btn;
+    btn.textContent = '⏸ 停止试听'; btn.classList.add('playing');
+    audioEl.addEventListener('ended', function () { if (audioId === id) stopAudio(); });
+    audioEl.addEventListener('error', function () { if (audioId === id) { stopAudio(); toast('这段暂时没有音频哦～'); } });
+    const p = audioEl.play();
+    if (p && p.catch) p.catch(function () {});
+  }
+
+  /* ============================================================
+     闯关
+     ============================================================ */
+  let run = null;
+  let qTimer = null;
+
+  function clearQuestionTimer() {
+    if (qTimer) { clearInterval(qTimer); qTimer = null; }
+    const bar = $('#qTimerBar');
+    if (bar) bar.style.width = '100%';
+    $('#qTimerWrap').classList.remove('low');
+  }
+
+  function dotsHTML() {
+    return run.qs.map(function (_, i) {
+      let cls = '';
+      if (i < run.idx) cls = run.marks[i] === 'ok' ? 'ok' : 'no';
+      else if (i === run.idx) cls = run.answered ? (run.marks[i] === 'ok' ? 'ok' : 'no') : 'cur';
+      return '<i class="' + cls + '"></i>';
+    }).join('');
+  }
+
+  function updateCombo() {
+    const el = $('#qCombo');
+    if (run.combo >= 2) { el.textContent = '连击 ×' + run.combo; el.classList.add('on'); }
+    else el.classList.remove('on');
+  }
+
+  function startLevel(id) {
+    const lv = LEVELS.find(l => l.id === id);
+    if (!lv) return;
+    if (!pairs.length) { toast('诗库没加载出来，刷新试试～'); return; }
+    let qs = null;
+    for (let i = 0; i < 8 && !qs; i++) qs = buildLevel(lv);
+    if (!qs) { toast('诗库打了个盹，再来一次吧～'); return; }
+    stopAudio();
+    run = { lv: lv, qs: qs, idx: 0, correct: 0, combo: 0, maxCombo: 0, score: 0, answered: false, marks: [] };
+    show('quiz');
+    renderQuestion();
+  }
+
+  function renderQuestion() {
+    const lv = run.lv, q = run.qs[run.idx];
+    run.answered = false;
+    clearQuestionTimer();
+    $('#qLevel').textContent = '第' + lv.no + '关 · ' + lv.name;
+    $('#qProg').textContent = (run.idx + 1) + ' / ' + lv.count;
+    $('#qKind').textContent = q.label;
+    $('#qPrompt').innerHTML = q.promptHTML;
+    $('#qHint').textContent = q.hint;
+    $('#qDots').innerHTML = dotsHTML();
+    const host = $('#qOpts');
+    host.innerHTML = q.options.map(function (o, i) {
+      return '<button class="opt" type="button" data-i="' + i + '"><span class="opt-key" aria-hidden="true">' + 'ABCD'[i] + '</span><span class="opt-text">' + esc(o) + '</span></button>';
+    }).join('');
+    $$('.opt', host).forEach(b => b.addEventListener('click', function () { choose(+b.dataset.i); }));
+    const fb = $('#qFb');
+    fb.className = 'q-fb'; fb.innerHTML = '';
+    const next = $('#qNext');
+    next.hidden = true;
+    next.textContent = run.idx + 1 < lv.count ? '下一题 →' : '查看结果 →';
+    updateCombo();
+    if (lv.time) {
+      const wrap = $('#qTimerWrap');
+      wrap.hidden = false;
+      const total = lv.time * 1000;
+      let left = total;
+      $('#qTimerBar').style.width = '100%';
+      $('#qTimerTxt').textContent = lv.time + 's';
+      qTimer = setInterval(function () {
+        left -= 100;
+        const p = Math.max(0, left / total);
+        $('#qTimerBar').style.width = (p * 100) + '%';
+        $('#qTimerTxt').textContent = Math.max(0, Math.ceil(left / 1000)) + 's';
+        wrap.classList.toggle('low', p <= 0.3);
+        if (left <= 0) {
+          clearQuestionTimer();
+          if (run && !run.answered) choose(-1, true);
+        }
+      }, 100);
+    } else {
+      $('#qTimerWrap').hidden = true;
+    }
+  }
+
+  function choose(i, byTimeout) {
+    if (!run || run.answered) return;
+    run.answered = true;
+    clearQuestionTimer();
+    const q = run.qs[run.idx];
+    const correct = i >= 0 && q.options[i] === q.answer;
+    $$('.opt', $('#qOpts')).forEach(function (b, k) {
+      b.disabled = true;
+      if (q.options[k] === q.answer) b.classList.add('right');
+      else if (k === i) b.classList.add('wrong');
+      else b.classList.add('dim');
+    });
+    let gain = 0;
+    if (correct) {
+      run.combo++;
+      run.maxCombo = Math.max(run.maxCombo, run.combo);
+      gain = 10 + Math.min(run.combo - 1, 4) * 2;
+      run.score += gain;
+      run.correct++;
+      run.marks[run.idx] = 'ok';
+    } else {
+      run.combo = 0;
+      run.marks[run.idx] = 'no';
+    }
+    updateCombo();
+    $('#qDots').innerHTML = dotsHTML();
+    showFeedback(q, correct, byTimeout, gain);
+    $('#qNext').hidden = false;
+  }
+
+  function showFeedback(q, correct, byTimeout, gain) {
+    const it = q.item;
+    const fb = $('#qFb');
+    fb.className = 'q-fb on' + (correct ? '' : ' bad');
+    const goodWords = ['答对啦！', '妙！', '好记性！', '诗心可鉴！', '对答如流！'];
+    const badWords = ['差一点点～', '再想想～', '这句有点难呢'];
+    const verdict = byTimeout ? '时间到～' : (correct ? rand(goodWords) : rand(badWords));
+    let html = '<div class="fb-verdict">' + verdict + '</div>';
+    if (correct) {
+      html += '<div class="fb-sum">' + esc(q.answer) + '<span class="gain">+' + gain + (run.combo > 1 ? ' · 连击 ×' + run.combo : '') + '</span></div>';
+    } else {
+      html += '<div class="fb-sum">正确答案：<b>' + esc(q.answer) + '</b></div>';
+    }
+    if (it) {
+      const dyn = it.dynasty && it.dynasty !== '现代' ? it.dynasty + ' · ' : '';
+      html += '<div class="fb-src">—— ' + esc(dyn) + esc(it.author) + '《' + esc(it.title) + '》</div>';
+      const tr = plainText(it.translation || '');
+      if (tr) html += '<div class="fb-trans">' + esc(tr.length > 62 ? tr.slice(0, 62) + '…' : tr) + '</div>';
+      html += '<div class="fb-actions"><button class="btn-listen" type="button" data-audio="' + esc(it.id) + '">▶ 听一听原诗</button></div>';
+    }
+    fb.innerHTML = html;
+    const listenBtn = $('.btn-listen', fb);
+    if (listenBtn) listenBtn.addEventListener('click', function () { toggleAudio(it.id, listenBtn); });
+  }
+
+  function nextQuestion() {
+    if (!run || !run.answered) return;
+    run.answered = false;
+    stopAudio();
+    if (run.idx + 1 < run.lv.count) {
+      run.idx++;
+      renderQuestion();
+    } else {
+      finishLevel();
+    }
+  }
+
+  function finishLevel() {
+    clearQuestionTimer();
+    stopAudio();
+    const lv = run.lv, total = lv.count, ok = run.correct;
+    const rate = ok / total;
+    const stars = rate >= 1 ? 3 : rate >= 0.8 ? 2 : rate >= 0.6 ? 1 : 0;
+    const prevStars = store.stars[lv.id] || 0;
+    if (stars > prevStars) store.stars[lv.id] = stars;
+    const isBest = run.score > (store.best || 0);
+    if (isBest) store.best = run.score;
+    saveStore();
+
+    $('#resStars').innerHTML = [1, 2, 3].map(i => i <= stars ? '★' : '<span class="off">★</span>').join('');
+    $('#resTitle').textContent = stars === 3 ? '诗冠群英！' : stars === 2 ? '才思敏捷！' : stars === 1 ? '过关啦！' : '再练一练吧';
+    $('#resSub').textContent = '第' + lv.no + '关 · ' + lv.name + '　' + ok + ' / ' + total + ' 题';
+    $('#resScore').textContent = run.score;
+    $('#resRight').textContent = ok + '/' + total;
+    $('#resCombo').textContent = run.maxCombo;
+    $('#resNew').hidden = !isBest;
+
+    const idx = LEVELS.findIndex(l => l.id === lv.id);
+    const nextLv = LEVELS[idx + 1];
+    const nextBtn = $('#resNext');
+    if (nextLv && levelUnlocked(idx + 1)) {
+      nextBtn.hidden = false;
+      nextBtn.textContent = '下一关 · ' + nextLv.name + ' →';
+      nextBtn.onclick = function () { startLevel(nextLv.id); };
+    } else if (!nextLv) {
+      nextBtn.hidden = true;
+    } else {
+      nextBtn.hidden = true;
+    }
+    $('#resRetry').onclick = function () { startLevel(lv.id); };
+    $('#resBack').onclick = showLevels;
+    show('result');
+  }
+
+  function quitQuiz() {
+    if (!run) return;
+    if (!window.confirm('退出本关？本关成绩不会保存哦')) return;
+    clearQuestionTimer();
+    stopAudio();
+    run = null;
+    showLevels();
+  }
+
+  /* ============================================================
+     飞花令
+     ============================================================ */
+  let fhl = null;
+
+  function renderLing() {
+    const host = $('#lingGrid');
+    host.innerHTML = LING_CHARS.map(function (ch) {
+      return '<button class="ling-chip" type="button" data-ch="' + ch + '"><b>' + ch + '</b><span>' + charMap[ch].length + ' 句</span></button>';
+    }).join('');
+    $$('.ling-chip', host).forEach(b => b.addEventListener('click', function () { startFhl(b.dataset.ch); }));
+  }
+
+  function startFhl(ch) {
+    stopAudio();
+    if (fhl) cancelAnimationFrame(fhl.raf);
+    fhl = { char: ch, score: 0, combo: 0, maxCombo: 0, deadline: 0, raf: 0, playing: true, cleared: 0, board: [], targetsLeft: 0, clearing: false };
+    $('#fhlChar').textContent = ch;
+    $('#fhlTipText').textContent = ch;
+    $('#fhlScore').textContent = '0';
+    $('#fhlBestNow').textContent = store.fhlBest || 0;
+    $('#fhlCombo').classList.remove('on');
+    $('#fhlTimeWrap').classList.remove('low');
+    show('fhl-play');
+    newFhlBoard();
+    fhl.deadline = performance.now() + 60000;
+    tickFhl();
+  }
+
+  function newFhlBoard() {
+    const ch = fhl.char;
+    const targets = pickN(charMap[ch], 3);
+    const cards = [];
+    targets.forEach(function (t) {
+      cards.push({ text: t, hit: true, state: 'idle' });
+      const ds = pickN((byLen.get(t.length) || []).filter(x => x.indexOf(ch) < 0 && x !== t), 2);
+      ds.forEach(x => cards.push({ text: x, hit: false, state: 'idle' }));
+    });
+    fhl.board = shuffle(cards);
+    fhl.targetsLeft = targets.length;
+    fhl.clearing = false;
+    renderFhlBoard();
+  }
+
+  function renderFhlBoard() {
+    const host = $('#fhlBoard');
+    host.innerHTML = fhl.board.map(function (c, i) {
+      return '<button class="fhl-card" type="button" data-i="' + i + '">' + esc(c.text) + '</button>';
+    }).join('');
+    $$('.fhl-card', host).forEach(b => b.addEventListener('click', function () { tapFhlCard(+b.dataset.i, b); }));
+  }
+
+  function tapFhlCard(i, btn) {
+    if (!fhl || !fhl.playing || fhl.clearing) return;
+    const c = fhl.board[i];
+    if (!c || c.state !== 'idle') return;
+    if (c.hit) {
+      c.state = 'ok';
+      btn.classList.add('ok');
+      btn.disabled = true;
+      fhl.score++;
+      fhl.combo++;
+      fhl.maxCombo = Math.max(fhl.maxCombo, fhl.combo);
+      fhl.targetsLeft--;
+      fhl.deadline += 3000;
+      $('#fhlScore').textContent = fhl.score;
+      const cb = $('#fhlCombo');
+      if (fhl.combo >= 2) { cb.textContent = '连对 ×' + fhl.combo; cb.classList.add('on'); }
+      if (fhl.targetsLeft <= 0) {
+        fhl.clearing = true;
+        fhl.cleared++;
+        fhl.deadline += 3000;
+        toast('清台！+3 秒');
+        setTimeout(function () { if (fhl && fhl.playing) newFhlBoard(); }, 520);
+      }
+    } else {
+      c.state = 'miss';
+      btn.classList.add('missed');
+      btn.disabled = true;
+      fhl.combo = 0;
+      fhl.deadline -= 4000;
+      $('#fhlCombo').classList.remove('on');
+      btn.classList.add('shake');
+      setTimeout(function () { btn.classList.remove('shake'); }, 340);
+      toast('这句里没有「' + fhl.char + '」哦 −4 秒');
+    }
+  }
+
+  function tickFhl() {
+    if (!fhl || !fhl.playing) return;
+    const left = fhl.deadline - performance.now();
+    if (left <= 0) { endFhl(); return; }
+    $('#fhlTime').textContent = Math.ceil(left / 1000);
+    $('#fhlBarFill').style.width = Math.max(0, Math.min(100, left / 60000 * 100)) + '%';
+    $('#fhlTimeWrap').classList.toggle('low', left <= 10000);
+    fhl.raf = requestAnimationFrame(tickFhl);
+  }
+
+  function leaveFhl() {
+    if (fhl) { fhl.playing = false; cancelAnimationFrame(fhl.raf); }
+    renderLing();
+    show('fhl-pick');
+  }
+
+  function endFhl() {
+    if (!fhl) return;
+    fhl.playing = false;
+    cancelAnimationFrame(fhl.raf);
+    const score = fhl.score;
+    const isBest = score > (store.fhlBest || 0);
+    if (isBest) store.fhlBest = score;
+    saveStore();
+    $('#fhlResChar').textContent = fhl.char;
+    $('#fhlResScore').textContent = score;
+    $('#fhlResCombo').textContent = fhl.maxCombo;
+    $('#fhlResBest').textContent = store.fhlBest;
+    $('#fhlResNew').hidden = !isBest;
+    show('fhl-result');
+  }
+
+  /* ============================================================
+     事件绑定
+     ============================================================ */
+  $$('[data-go]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      const go = b.dataset.go;
+      if (go === 'levels') showLevels();
+      else if (go === 'fhl-pick') { renderLing(); show('fhl-pick'); }
+      else show(go);
+    });
+  });
+  $$('[data-back]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (b.dataset.back === 'home') backHome();
+    });
+  });
+  $('#qQuit').addEventListener('click', quitQuiz);
+  $('#qNext').addEventListener('click', nextQuestion);
+  $('#fhlLeave').addEventListener('click', leaveFhl);
+  $('#fhlAgain').addEventListener('click', function () { if (fhl) startFhl(fhl.char); });
+  $('#fhlChange').addEventListener('click', function () { renderLing(); show('fhl-pick'); });
+  $('#fhlHome').addEventListener('click', backHome);
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') {
+      if (currentScreen === 'quiz') quitQuiz();
+      else if (currentScreen === 'levels' || currentScreen === 'fhl-pick' || currentScreen === 'result' || currentScreen === 'fhl-result') backHome();
+      else if (currentScreen === 'fhl-play') leaveFhl();
+      return;
+    }
+    if (currentScreen === 'quiz' && run) {
+      if (e.key === 'Enter') {
+        if (run.answered) { e.preventDefault(); nextQuestion(); }
+        return;
+      }
+      if (!run.answered && e.key >= '1' && e.key <= '4') {
+        const i = +e.key - 1;
+        if (i < run.qs[run.idx].options.length) choose(i);
+      }
+    }
+  });
+
+  /* ============================================================
+     初始化 + 调试挂钩
+     ============================================================ */
+  renderHome();
+  show('home');
+
+  window.__moyun = {
+    get run() { return run; },
+    get fhl() { return fhl; },
+    get screen() { return currentScreen; },
+    levels: LEVELS,
+    works: WORKS.length,
+    poolInfo: { clauses: clauseFirst.size, pairs: pairs.length, authors: authors.length, chars: LING_CHARS.map(c => c + ':' + charMap[c].length) },
+    buildLevel: buildLevel
+  };
+})();
+</script>
+</body>
+</html>
