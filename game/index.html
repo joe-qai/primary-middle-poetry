@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>诗词闯关 · 飞花令 · 墨韵</title>
-<meta name="description" content="墨韵诗词闯关：五关试炼（补句、猜作者、飞花令、限时混合）与限时飞花令小游戏，诗库取自墨韵全集，纯前端离线可玩。">
+<title>诗词闯关 · 听音辨诗 · 九宫格对诗 · 墨韵</title>
+<meta name="description" content="墨韵诗词闯关：五关试炼（补句、猜作者、听音辨诗、限时混合）+ 听音辨诗练习 + 九宫格对诗，诗库取自墨韵全集，纯前端离线可玩。">
 <link rel="icon" href="data:,">
 <style>
   :root {
@@ -87,9 +87,11 @@
     transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
   }
   .mode-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-2); border-color: var(--line-2); }
+  .mode-card.wide { grid-column: 1 / -1; }
   .mode-glyph { flex: none; width: 3.3rem; height: 3.3rem; border-radius: 12px; display: grid; place-items: center; font-family: var(--serif); font-size: 1.55rem; font-weight: 700; color: #fff; }
   .mode-card.quiz .mode-glyph { background: var(--accent); box-shadow: 0 4px 12px rgba(168, 52, 42, 0.28); }
-  .mode-card.fhl .mode-glyph { background: var(--jade); box-shadow: 0 4px 12px rgba(47, 111, 94, 0.28); }
+  .mode-card.listen .mode-glyph { background: var(--gold); box-shadow: 0 4px 12px rgba(181, 133, 43, 0.3); }
+  .mode-card.match .mode-glyph { background: var(--jade); box-shadow: 0 4px 12px rgba(47, 111, 94, 0.28); }
   .mode-body { min-width: 0; }
   .mode-body b { display: block; font-family: var(--serif); font-size: 1.18rem; letter-spacing: 0.06em; }
   .mode-body em { display: block; font-style: normal; font-size: 0.82rem; color: var(--ink-3); line-height: 1.55; margin-top: 0.12rem; }
@@ -168,11 +170,19 @@
   .q-kind { font-size: 0.72rem; letter-spacing: 0.3em; text-indent: 0.3em; color: var(--accent); margin-bottom: 0.9rem; }
   .q-prompt { font-family: var(--serif); font-size: clamp(1.45rem, 4.8vw, 2.05rem); line-height: 1.7; letter-spacing: 0.06em; }
   .q-prompt .blank { color: var(--ink-4); border-bottom: 2px dashed var(--line-2); padding: 0 0.12em; letter-spacing: 0.06em; }
-  .q-prompt .ling-char {
-    display: inline-grid; place-items: center; width: 2.15em; height: 2.15em; border-radius: 14px;
-    background: var(--accent); color: #fff; font-size: 1.12em; box-shadow: 0 6px 18px -6px rgba(168, 52, 42, 0.55);
-  }
   .q-hint { margin-top: 0.7rem; font-size: 0.82rem; color: var(--ink-3); letter-spacing: 0.04em; }
+
+  /* 听音辨诗：播放按钮 */
+  .listen-box { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }
+  .btn-play {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
+    min-height: 56px; padding: 0 1.7rem; border-radius: 28px; border: none; cursor: pointer;
+    background: var(--jade); color: #fff; font-family: var(--sans); font-size: 1rem; letter-spacing: 0.08em;
+    box-shadow: 0 4px 14px rgba(47, 111, 94, 0.3); transition: background 0.15s, transform 0.15s;
+  }
+  .btn-play:hover { transform: translateY(-1px); }
+  .btn-play.playing { background: var(--accent); }
+  .listen-note { font-family: var(--sans); font-size: 0.76rem; color: var(--ink-3); letter-spacing: 0.03em; line-height: 1.6; }
 
   .q-opts { display: grid; gap: 0.62rem; margin-top: 1rem; }
   .opt {
@@ -229,47 +239,36 @@
   .res-new { display: inline-block; margin-top: 0.5rem; font-size: 0.78rem; color: var(--accent); letter-spacing: 0.14em; }
   .res-acts { display: flex; justify-content: center; gap: 0.65rem; flex-wrap: wrap; margin-top: 1.5rem; }
 
-  /* ============ 飞花令 ============ */
-  .ling-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 0.7rem; }
-  .ling-chip {
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.15rem;
-    padding: 0.7rem 0.4rem; min-height: 88px; border: 1px solid var(--line); border-radius: 14px;
-    background: var(--card); cursor: pointer; box-shadow: var(--shadow-1);
-    transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
-  }
-  .ling-chip b { font-family: var(--serif); font-size: 1.7rem; font-weight: 700; line-height: 1.25; }
-  .ling-chip span { font-size: 0.68rem; color: var(--ink-4); }
-  .ling-chip:hover { transform: translateY(-3px); border-color: var(--accent); background: var(--accent-bg); }
-  .fhl-rule { margin-top: 1.2rem; font-size: 0.78rem; color: var(--ink-3); line-height: 1.8; }
-  .fhl-rule b { color: var(--ink-2); }
-
-  .fhl-top { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 1.3rem 0 0.7rem; }
-  .fhl-ling { display: flex; align-items: center; gap: 0.5rem; font-family: var(--serif); font-size: 1rem; letter-spacing: 0.08em; color: var(--ink-2); }
-  .fhl-ling b { display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 9px; background: var(--accent); color: #fff; font-size: 1.2rem; }
-  .fhl-time { display: flex; align-items: baseline; gap: 0.15rem; font-family: var(--serif); }
-  .fhl-time b { font-size: 1.55rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
-  .fhl-time span { font-size: 0.74rem; color: var(--ink-3); }
-  .fhl-time.low b { color: var(--accent); animation: lowPulse 0.9s ease-in-out infinite; }
+  /* ============ 九宫格对诗 ============ */
+  .m-top { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 1.3rem 0 0.7rem; }
+  .m-title { display: flex; align-items: center; gap: 0.5rem; font-family: var(--serif); font-size: 1.02rem; letter-spacing: 0.1em; color: var(--ink-2); }
+  .m-time { display: flex; align-items: baseline; gap: 0.15rem; font-family: var(--serif); }
+  .m-time b { font-size: 1.55rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .m-time span { font-size: 0.74rem; color: var(--ink-3); }
+  .m-time.low b { color: var(--accent); animation: lowPulse 0.9s ease-in-out infinite; }
   @keyframes lowPulse { 50% { opacity: 0.45; } }
-  .fhl-bar { height: 5px; border-radius: 3px; background: rgba(60, 45, 20, 0.1); overflow: hidden; margin-bottom: 0.85rem; }
-  .fhl-bar i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, var(--jade), var(--gold)); }
-  .fhl-info { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; font-size: 0.8rem; color: var(--ink-3); margin-bottom: 0.75rem; }
-  .fhl-info b { font-family: var(--serif); font-size: 1.25rem; color: var(--ink); }
-  .fhl-combo { font-size: 0.76rem; color: var(--accent); opacity: 0; transition: opacity 0.2s; }
-  .fhl-combo.on { opacity: 1; }
-  .fhl-board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; }
-  .fhl-card {
+  .m-bar { height: 5px; border-radius: 3px; background: rgba(60, 45, 20, 0.1); overflow: hidden; margin-bottom: 0.85rem; }
+  .m-bar i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, var(--jade), var(--gold)); }
+  .m-info { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; font-size: 0.8rem; color: var(--ink-3); margin-bottom: 0.75rem; }
+  .m-info b { font-family: var(--serif); font-size: 1.25rem; color: var(--ink); }
+  .m-combo { font-size: 0.76rem; color: var(--accent); opacity: 0; transition: opacity 0.2s; }
+  .m-combo.on { opacity: 1; }
+  .m-board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; }
+  .m-card {
     display: flex; align-items: center; justify-content: center; text-align: center;
-    min-height: 82px; padding: 0.55rem 0.45rem; border: 1.5px solid var(--line); border-radius: 12px;
-    background: var(--card); font-family: var(--serif); font-size: clamp(0.92rem, 2.7vw, 1.06rem);
-    letter-spacing: 0.02em; line-height: 1.55; cursor: pointer; color: var(--ink);
-    transition: transform 0.15s, border-color 0.15s, background 0.15s, opacity 0.2s;
+    min-height: 82px; padding: 0.5rem 0.4rem; border: 1.5px solid var(--line); border-radius: 12px;
+    background: var(--card); font-family: var(--serif); font-size: clamp(0.98rem, 2.8vw, 1.12rem);
+    letter-spacing: 0.02em; line-height: 1.5; cursor: pointer; color: var(--ink);
+    transition: transform 0.15s, border-color 0.15s, background 0.15s, opacity 0.2s, box-shadow 0.15s;
   }
-  .fhl-card:hover:not(:disabled) { transform: translateY(-2px); border-color: var(--gold); }
-  .fhl-card.ok { border-color: var(--jade); background: var(--jade-bg); color: var(--jade); font-weight: 600; cursor: default; }
-  .fhl-card.missed { opacity: 0.34; border-style: dashed; cursor: default; }
-  .fhl-card.shake { animation: shake 0.32s ease; }
+  .m-card:hover:not(:disabled) { transform: translateY(-2px); border-color: var(--gold); }
+  .m-card.sel { border-color: var(--accent); background: var(--accent-bg); box-shadow: 0 0 0 2px rgba(168, 52, 42, 0.18); }
+  .m-card.ok { border-color: var(--jade); background: var(--jade-bg); color: var(--jade); font-weight: 600; cursor: default; }
+  .m-card.ok::after { content: ' ✓'; font-family: var(--sans); font-size: 0.72rem; }
+  .m-card.shake { animation: shake 0.32s ease; }
   @keyframes shake { 20% { transform: translateX(-4px); } 45% { transform: translateX(4px); } 70% { transform: translateX(-2px); } 90% { transform: translateX(2px); } }
+  .m-rule { margin-top: 1rem; font-size: 0.78rem; color: var(--ink-3); line-height: 1.8; text-align: center; }
+  .m-rule b { color: var(--ink-2); }
 
   .toast {
     position: fixed; left: 50%; bottom: 2.2rem; z-index: 60; transform: translateX(-50%) translateY(12px);
@@ -285,11 +284,11 @@
     .hero-watermark { top: -8%; right: -12%; }
     .sc-head h2 { font-size: 1.35rem; }
     .opt { font-size: 1.02rem; }
-    .fhl-board { gap: 0.45rem; }
-    .fhl-card { min-height: 78px; padding: 0.45rem 0.35rem; }
+    .m-board { gap: 0.45rem; }
+    .m-card { min-height: 78px; padding: 0.42rem 0.3rem; }
   }
   @media (max-width: 380px) {
-    .fhl-card { font-size: 0.9rem; }
+    .m-card { font-size: 0.92rem; }
     .lv-main b { font-size: 1rem; }
   }
   @media (hover: none) {
@@ -316,28 +315,36 @@
       <div class="hero-inner">
         <p class="kicker">以诗为戏 · 以词为友</p>
         <h1 class="hero-title">诗词<span class="accent">闯关</span></h1>
-        <p class="hero-lead">五关试炼 · 十二枚令字 · 诗库随机出题</p>
+        <p class="hero-lead">五关试炼 · 听音辨诗 · 九宫格对诗</p>
         <div class="hero-stats">
           <div><b id="statWorks">—</b><span>篇目入题</span></div>
-          <div><b>5</b><span>关试炼</span></div>
-          <div><b>12</b><span>枚令字</span></div>
+          <div><b id="statPairs">—</b><span>成对诗句</span></div>
+          <div><b id="statAudio">—</b><span>可听朗读</span></div>
           <div><b id="statBest">0</b><span>最高得分</span></div>
         </div>
         <div class="mode-grid">
-          <button class="mode-card quiz" type="button" data-go="levels">
+          <button class="mode-card quiz wide" type="button" data-go="levels">
             <span class="mode-glyph" aria-hidden="true">闯</span>
             <span class="mode-body">
               <b>五关闯关</b>
-              <em>补句 · 猜作者 · 飞花令 · 限时混合</em>
+              <em>补下句 · 补上句 · 猜作者 · 听音辨诗 · 限时混合</em>
               <span class="mode-meta" id="quizMeta">已通关 0 / 5 关</span>
             </span>
           </button>
-          <button class="mode-card fhl" type="button" data-go="fhl-pick">
-            <span class="mode-glyph" aria-hidden="true">令</span>
+          <button class="mode-card listen" type="button" data-go="listen">
+            <span class="mode-glyph" aria-hidden="true">听</span>
             <span class="mode-body">
-              <b>飞花令</b>
-              <em>60 秒限时，在诗堆里挑出含令字的诗句</em>
-              <span class="mode-meta" id="fhlMeta">最佳 0 句</span>
+              <b>听音辨诗</b>
+              <em>听一段正文朗读，猜猜是哪一篇<br>10 题一局</em>
+              <span class="mode-meta" id="listenMeta">最佳 0 分</span>
+            </span>
+          </button>
+          <button class="mode-card match" type="button" data-go="match">
+            <span class="mode-glyph" aria-hidden="true">对</span>
+            <span class="mode-body">
+              <b>九宫格对诗</b>
+              <em>九张诗牌，给每个上句找到它的下句<br>60 秒限时</em>
+              <span class="mode-meta" id="matchMeta">最佳 0 分</span>
             </span>
           </button>
         </div>
@@ -359,7 +366,7 @@
     </div>
   </section>
 
-  <!-- ============ 答题 ============ -->
+  <!-- ============ 答题（闯关 / 听音辨诗共用） ============ -->
   <section class="screen" id="scr-quiz">
     <div class="inner narrow">
       <div class="q-top">
@@ -383,7 +390,7 @@
     </div>
   </section>
 
-  <!-- ============ 闯关结算 ============ -->
+  <!-- ============ 结算（闯关 / 听音辨诗共用） ============ -->
   <section class="screen" id="scr-result">
     <div class="inner narrow">
       <div class="res-card">
@@ -391,7 +398,7 @@
         <h2 id="resTitle">过关啦！</h2>
         <p class="res-sub" id="resSub"></p>
         <div class="res-nums">
-          <div><b id="resScore">0</b><span>本关得分</span></div>
+          <div><b id="resScore">0</b><span>本局得分</span></div>
           <div><b id="resRight">0/5</b><span>答对题数</span></div>
           <div><b id="resCombo">0</b><span>最高连击</span></div>
         </div>
@@ -405,53 +412,39 @@
     </div>
   </section>
 
-  <!-- ============ 飞花令 · 选令字 ============ -->
-  <section class="screen" id="scr-fhl-pick">
+  <!-- ============ 九宫格对诗 ============ -->
+  <section class="screen" id="scr-match">
     <div class="inner narrow">
-      <div class="sc-head">
-        <button class="btn-ghost" type="button" data-back="home">← 返回</button>
-        <h2>飞花令</h2>
-        <p>挑一枚令字，60 秒内点出所有含这个字的诗句</p>
+      <div class="m-top">
+        <button class="btn-ghost" type="button" id="mLeave">← 退出</button>
+        <div class="m-title">九宫格对诗</div>
+        <div class="m-time" id="mTimeWrap"><b id="mTime">60</b><span>秒</span></div>
       </div>
-      <div class="ling-grid" id="lingGrid"></div>
-      <p class="fhl-rule">规则：点对一句 <b>+3 秒</b>，点错一句 <b>−4 秒</b>；清空台面再 <b>+3 秒</b>并换一批新题。</p>
+      <div class="m-bar"><i id="mBarFill"></i></div>
+      <div class="m-info">
+        <span>已配 <b id="mPairs">0</b> 对</span>
+        <span class="m-combo" id="mCombo"></span>
+        <span>最佳 <b id="mBestNow">0</b> 分</span>
+      </div>
+      <div class="m-board" id="mBoard"></div>
+      <p class="m-rule">九张诗牌里藏着 <b>4 组上下句</b> 和 1 句干扰句 · 点两张牌配成一对 <b>+2 秒</b> · 配错 <b>−3 秒</b> · 清盘 <b>+3 秒</b></p>
     </div>
   </section>
 
-  <!-- ============ 飞花令 · 游戏 ============ -->
-  <section class="screen" id="scr-fhl-play">
-    <div class="inner narrow">
-      <div class="fhl-top">
-        <button class="btn-ghost" type="button" id="fhlLeave">← 换令字</button>
-        <div class="fhl-ling">令字 <b id="fhlChar">月</b></div>
-        <div class="fhl-time" id="fhlTimeWrap"><b id="fhlTime">60</b><span>秒</span></div>
-      </div>
-      <div class="fhl-bar"><i id="fhlBarFill"></i></div>
-      <div class="fhl-info">
-        <span>已拾 <b id="fhlScore">0</b> 句</span>
-        <span class="fhl-combo" id="fhlCombo"></span>
-        <span>最佳 <b id="fhlBestNow">0</b> 句</span>
-      </div>
-      <div class="fhl-board" id="fhlBoard"></div>
-      <p class="fhl-rule">点出所有含「<span id="fhlTipText">月</span>」字的诗句 · 点对 +3 秒 · 点错 −4 秒</p>
-    </div>
-  </section>
-
-  <!-- ============ 飞花令 · 结算 ============ -->
-  <section class="screen" id="scr-fhl-result">
+  <!-- ============ 九宫格对诗 · 结算 ============ -->
+  <section class="screen" id="scr-match-result">
     <div class="inner narrow">
       <div class="res-card">
-        <p class="res-kicker">飞花令 · 令字「<span id="fhlResChar">月</span>」</p>
+        <p class="res-kicker">九宫格对诗 · 历史最佳 <span id="mResBest">0</span> 分</p>
         <div class="res-nums">
-          <div><b id="fhlResScore">0</b><span>拾得诗句</span></div>
-          <div><b id="fhlResCombo">0</b><span>最长连对</span></div>
-          <div><b id="fhlResBest">0</b><span>历史最佳</span></div>
+          <div><b id="mResScore">0</b><span>本局得分</span></div>
+          <div><b id="mResPairs">0</b><span>配对对数</span></div>
+          <div><b id="mResCombo">0</b><span>最高连击</span></div>
         </div>
-        <p class="res-new" id="fhlResNew" hidden>新纪录！</p>
+        <p class="res-new" id="mResNew" hidden>新纪录！</p>
         <div class="res-acts">
-          <button class="btn-main" type="button" id="fhlAgain">再来一局</button>
-          <button class="btn-ghost" type="button" id="fhlChange">换个令字</button>
-          <button class="btn-ghost" type="button" id="fhlHome">回首页</button>
+          <button class="btn-main" type="button" id="mAgain">再来一局</button>
+          <button class="btn-ghost" type="button" id="mHome">回首页</button>
         </div>
       </div>
     </div>
@@ -463,6 +456,7 @@
 <noscript><p style="text-align:center;padding:2rem">诗词闯关需要启用 JavaScript 才能玩哦～</p></noscript>
 
 <script src="../data.js"></script>
+<script src="../audio/meta.js"></script>
 <script>
 (function () {
   'use strict';
@@ -497,6 +491,7 @@
      数据：从 data.js（window.POETRY_DATA）派生题池
      ============================================================ */
   const D = window.POETRY_DATA || {};
+  const AMETA = window.POETRY_AUDIO_META || {};
   const WORKS = [];
   [['poems', D.poems], ['highschool_poems', D.highschool_poems], ['modern_poems', D.modern_poems], ['foreign_poems', D.foreign_poems], ['extras', D.extras]]
     .forEach(pair => (pair[1] || []).forEach(it => WORKS.push(Object.assign({}, it, { _cat: pair[0] }))));
@@ -506,16 +501,18 @@
 
   const plainText = s => String(s || '').replace(/\{[^}]*\}/g, '');
   const SPLIT = /[，。！？；：、,.!?;:]+/;
-  const LING_CHARS = ['月', '风', '花', '春', '山', '水', '云', '雪', '江', '雨', '天', '柳'];
 
   const clauseFirst = new Map();   // 句子 -> 首次出现的篇目
   const byLen = new Map();         // 句长 -> [句子]
   const pairs = [];                // 上下句对（唯一）
   const pairSeen = new Map();      // key -> 出现次数
+  const pairKeys = new Set();      // 所有出现过的 a|b
+  const prevCount = new Map();     // 上句 -> 出现次数
+  const nextCount = new Map();     // 下句 -> 出现次数
   const authors = [];              // 可作选项的作者
   const authorSeen = new Set();
-  const charMap = {};              // 令字 -> [句子]
-  LING_CHARS.forEach(c => { charMap[c] = []; });
+  const MATCH_PAIRS = [];          // 九宫格用：上下句互为唯一的“干净”对子（句长 4-7）
+  const DECOY_POOL = [];           // 九宫格干扰句候选
 
   (function buildPools() {
     for (const it of WORKS) {
@@ -534,6 +531,9 @@
           const key = a + '|' + b;
           const n = pairSeen.get(key) || 0;
           pairSeen.set(key, n + 1);
+          pairKeys.add(key);
+          prevCount.set(a, (prevCount.get(a) || 0) + 1);
+          nextCount.set(b, (nextCount.get(b) || 0) + 1);
           if (n === 0) pairs.push({ prev: a, next: b, item: it });
         }
         for (const c of parts) {
@@ -543,14 +543,26 @@
             let arr = byLen.get(c.length);
             if (!arr) { arr = []; byLen.set(c.length, arr); }
             arr.push(c);
-            for (const ch of LING_CHARS) if (c.indexOf(ch) >= 0) charMap[ch].push(c);
           }
         }
       }
     }
     for (const [k, arr] of byLen) byLen.set(k, Array.from(new Set(arr)));
-    for (const ch of LING_CHARS) charMap[ch] = Array.from(new Set(charMap[ch]));
+    for (const p of pairs) {
+      if (prevCount.get(p.prev) !== 1 || nextCount.get(p.next) !== 1) continue;
+      if (p.prev.length < 4 || p.prev.length > 7 || p.next.length < 4 || p.next.length > 7) continue;
+      MATCH_PAIRS.push(p);
+    }
+    for (const c of clauseFirst.keys()) {
+      if (c.length >= 4 && c.length <= 7) DECOY_POOL.push(c);
+    }
   })();
+
+  // 听音辨诗题池：有音频、正文够长的篇目
+  const LISTEN_POOL = WORKS.filter(function (w) {
+    const m = AMETA[w.id];
+    return !!(m && w.title && (m[1] - m[0]) >= 4);
+  });
 
   /* ============================================================
      出题
@@ -602,24 +614,29 @@
     return null;
   }
 
-  function qFeihua(usedChars) {
-    for (let t = 0; t < 80; t++) {
-      let chars = LING_CHARS.filter(c => charMap[c].length >= 12 && !(usedChars && usedChars.has(c)));
-      if (!chars.length) chars = LING_CHARS.filter(c => charMap[c].length >= 12);
-      const ch = rand(chars);
-      const ans = rand(charMap[ch]);
-      const pool = (byLen.get(ans.length) || []).filter(x => x !== ans && x.indexOf(ch) < 0);
-      if (pool.length < 3) continue;
-      const ds = pickN(pool, 3);
-      if (ds.length < 3) continue;
+  function listenOpt(it) {
+    return '《' + it.title + '》' + (it.author ? ' ' + it.author : '');
+  }
+
+  function qListen() {
+    if (!LISTEN_POOL.length) return null;
+    for (let t = 0; t < 120; t++) {
+      const it = rand(LISTEN_POOL);
+      const ans = listenOpt(it);
+      const others = pickN(LISTEN_POOL, 3, function (o) {
+        return o.id !== it.id && o.title !== it.title && listenOpt(o) !== ans;
+      });
+      if (others.length < 3) continue;
       return {
-        kind: 'feihua', label: '飞花令', hint: '找出含有这个字的诗句',
-        promptHTML: '<span class="ling-char">' + esc(ch) + '</span>',
-        key: 'fhl|' + ch + '|' + ans,
-        char: ch,
-        options: shuffle([ans].concat(ds)),
+        kind: 'listen', label: '听音辨诗', hint: '听一段正文朗读，选出这是哪一篇',
+        promptHTML: '<div class="listen-box">' +
+          '<button class="btn-play" type="button" id="qPlayBtn">▶ 播放朗读</button>' +
+          '<span class="listen-note" id="qPlayNote">听不清可重播，听完再选</span></div>',
+        key: 'listen|' + it.id,
+        audioId: it.id,
+        options: shuffle([ans].concat(others.map(listenOpt))),
         answer: ans,
-        item: clauseFirst.get(ans) || null
+        item: it
       };
     }
     return null;
@@ -629,26 +646,27 @@
     { id: 1, no: '一', name: '初识诗韵', desc: '读上句，选下句', kind: 'fill-next', count: 5, time: 0 },
     { id: 2, no: '二', name: '妙笔接龙', desc: '补上句，也补下句', kind: 'fill-mix', count: 5, time: 0 },
     { id: 3, no: '三', name: '知人论诗', desc: '由诗句猜出作者', kind: 'author', count: 5, time: 0 },
-    { id: 4, no: '四', name: '飞花令', desc: '找出含令字的诗句', kind: 'feihua', count: 5, time: 0 },
-    { id: 5, no: '五', name: '巅峰试炼', desc: '混合题型，每题限时 20 秒', kind: 'mixed', count: 6, time: 20 }
+    { id: 4, no: '四', name: '听音辨诗', desc: '听朗读，猜出篇目', kind: 'listen', count: 5, time: 0 },
+    { id: 5, no: '五', name: '巅峰试炼', desc: '混合题型，每题限时 25 秒', kind: 'mixed', count: 6, time: 25 }
   ];
 
+  const LISTEN_MODE = { id: 'listen', no: '', name: '听音辨诗', kind: 'listen', count: 10, time: 0, listen: true };
+
   function buildLevel(level) {
-    const qs = [], used = new Set(), usedChars = new Set();
+    const qs = [], used = new Set();
     let guard = 0;
     while (qs.length < level.count && guard++ < 300) {
       let kind = level.kind;
       if (kind === 'fill-mix') kind = (qs.length % 2 === 0) ? 'fill-next' : 'fill-prev';
-      else if (kind === 'mixed') kind = rand(['fill-next', 'fill-prev', 'author', 'feihua']);
+      else if (kind === 'mixed') kind = rand(['fill-next', 'fill-prev', 'author', 'listen']);
       let q = null;
       if (kind === 'fill-next') q = qFill('next');
       else if (kind === 'fill-prev') q = qFill('prev');
       else if (kind === 'author') q = qAuthor();
-      else q = qFeihua(usedChars);
+      else if (kind === 'listen') q = qListen();
       if (!q) continue;
       if (used.has(q.key)) continue;
       used.add(q.key);
-      if (q.char) usedChars.add(q.char);
       qs.push(q);
     }
     return qs.length === level.count ? qs : null;
@@ -657,16 +675,25 @@
   /* ============================================================
      存档
      ============================================================ */
-  const STORE_KEY = 'moyun_game_v1';
-  const store = { stars: {}, best: 0, fhlBest: 0 };
+  const STORE_KEY = 'moyun_game_v2';
+  const store = { stars: {}, best: 0, listenBest: 0, matchBest: 0 };
   try {
     const raw = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
     if (raw && typeof raw === 'object') {
       store.stars = raw.stars && typeof raw.stars === 'object' ? raw.stars : {};
       store.best = +raw.best || 0;
-      store.fhlBest = +raw.fhlBest || 0;
+      store.listenBest = +raw.listenBest || 0;
+      store.matchBest = +raw.matchBest || 0;
     }
   } catch (e) { /* 隐私模式等：忽略，按全新进度处理 */ }
+  // 兼容旧版存档（v1 的星级与最高分）
+  try {
+    const legacy = JSON.parse(localStorage.getItem('moyun_game_v1') || 'null');
+    if (legacy && typeof legacy === 'object' && !localStorage.getItem(STORE_KEY)) {
+      if (legacy.stars) store.stars = legacy.stars;
+      if (+legacy.best > store.best) store.best = +legacy.best || 0;
+    }
+  } catch (e) {}
   function saveStore() {
     try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch (e) {}
   }
@@ -674,7 +701,7 @@
   /* ============================================================
      屏幕切换 / 提示
      ============================================================ */
-  const SCREENS = ['home', 'levels', 'quiz', 'result', 'fhl-pick', 'fhl-play', 'fhl-result'];
+  const SCREENS = ['home', 'levels', 'quiz', 'result', 'match', 'match-result'];
   let currentScreen = 'home';
   function show(name) {
     currentScreen = name;
@@ -712,10 +739,13 @@
 
   function renderHome() {
     $('#statWorks').textContent = WORKS.length;
+    $('#statPairs').textContent = MATCH_PAIRS.length;
+    $('#statAudio').textContent = LISTEN_POOL.length;
     $('#statBest').textContent = store.best || 0;
     const cleared = LEVELS.filter(l => (store.stars[l.id] || 0) > 0).length;
     $('#quizMeta').textContent = '已通关 ' + cleared + ' / ' + LEVELS.length + ' 关';
-    $('#fhlMeta').textContent = '最佳 ' + (store.fhlBest || 0) + ' 句 · 60 秒限时';
+    $('#listenMeta').textContent = '最佳 ' + (store.listenBest || 0) + ' 分 · 10 题一局';
+    $('#matchMeta').textContent = '最佳 ' + (store.matchBest || 0) + ' 分 · 60 秒';
     renderDaily();
   }
 
@@ -747,7 +777,7 @@
   function backHome() { renderHome(); show('home'); }
 
   /* ============================================================
-     朗读试听（复用仓库内预生成音频）
+     音频：整首试听（反馈区）+ 正文片段（听音辨诗）
      ============================================================ */
   let audioEl = null, audioId = null, audioBtn = null;
   function stopAudio() {
@@ -767,8 +797,63 @@
     if (p && p.catch) p.catch(function () {});
   }
 
+  // 正文片段：从正文起始时间开始播 10 秒（不含标题/作者，避免直接泄题）
+  const SNIPPET_SEC = 10;
+  let snipEl = null, snipId = null, snipBtn = null, snipTimer = null;
+
+  function stopSnippet() {
+    if (snipTimer) { clearInterval(snipTimer); snipTimer = null; }
+    if (snipEl) { try { snipEl.pause(); } catch (e) {} snipEl = null; }
+    if (snipBtn) { snipBtn.textContent = '▶ 播放朗读'; snipBtn.classList.remove('playing'); snipBtn = null; }
+    snipId = null;
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+  }
+
+  function playSnippet(id, btn) {
+    const b = btn || $('#qPlayBtn');
+    stopSnippet();
+    const m = AMETA[id] || [0, 0];
+    const start = m[0] || 0;
+    let a = null;
+    try { a = new Audio('../audio/' + id + '.mp3'); } catch (e) {}
+    if (!a) { snippetFallback(id); return; }
+    snipEl = a; snipId = id; snipBtn = b || null;
+    if (b) { b.classList.add('playing'); b.textContent = '♪ 正在播放…'; }
+    a.addEventListener('loadedmetadata', function () {
+      try { a.currentTime = start; } catch (e) {}
+      const p = a.play();
+      if (p && p.catch) p.catch(function () { /* 被浏览器拦下自动播放：用户点按钮即可 */ });
+    });
+    a.addEventListener('error', function () { if (snipId === id) { stopSnippet(); snippetFallback(id); } });
+    a.addEventListener('ended', function () { if (snipId === id) stopSnippet(); });
+    snipTimer = setInterval(function () {
+      if (!snipEl || snipId !== id) return;
+      if (a.currentTime >= start + SNIPPET_SEC) stopSnippet();
+    }, 120);
+  }
+
+  // 音频加载失败：退回系统语音朗读正文前两行；再不行就文字提示
+  function snippetFallback(id) {
+    const it = byId[id];
+    if (!it) return;
+    const lines = plainText(it.pinyin).split('\n').map(s => s.trim()).filter(Boolean);
+    const text = lines.slice(0, 2).join('，');
+    let spoke = false;
+    try {
+      if (window.speechSynthesis && window.SpeechSynthesisUtterance) {
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = 'zh-CN'; u.rate = 0.9;
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(u);
+        spoke = true;
+      }
+    } catch (e) {}
+    const note = $('#qPlayNote');
+    if (note && !spoke) note.textContent = '音频没加载出来～给你个文字提示：' + text.slice(0, 24) + '…';
+  }
+
   /* ============================================================
-     闯关
+     答题流程（闯关 / 听音辨诗共用）
      ============================================================ */
   let run = null;
   let qTimer = null;
@@ -795,6 +880,13 @@
     else el.classList.remove('on');
   }
 
+  function startSession(lv, qs) {
+    stopAudio(); stopSnippet();
+    run = { lv: lv, qs: qs, idx: 0, correct: 0, combo: 0, maxCombo: 0, score: 0, answered: false, marks: [] };
+    show('quiz');
+    renderQuestion();
+  }
+
   function startLevel(id) {
     const lv = LEVELS.find(l => l.id === id);
     if (!lv) return;
@@ -802,17 +894,29 @@
     let qs = null;
     for (let i = 0; i < 8 && !qs; i++) qs = buildLevel(lv);
     if (!qs) { toast('诗库打了个盹，再来一次吧～'); return; }
-    stopAudio();
-    run = { lv: lv, qs: qs, idx: 0, correct: 0, combo: 0, maxCombo: 0, score: 0, answered: false, marks: [] };
-    show('quiz');
-    renderQuestion();
+    startSession(lv, qs);
+  }
+
+  function startListen() {
+    if (!LISTEN_POOL.length) { toast('音频还没准备好，刷新试试～'); return; }
+    const qs = [], used = new Set();
+    let guard = 0;
+    while (qs.length < LISTEN_MODE.count && guard++ < 600) {
+      const q = qListen();
+      if (!q || used.has(q.key)) continue;
+      used.add(q.key);
+      qs.push(q);
+    }
+    if (qs.length < LISTEN_MODE.count) { toast('诗库打了个盹，再来一次吧～'); return; }
+    startSession(LISTEN_MODE, qs);
   }
 
   function renderQuestion() {
     const lv = run.lv, q = run.qs[run.idx];
     run.answered = false;
     clearQuestionTimer();
-    $('#qLevel').textContent = '第' + lv.no + '关 · ' + lv.name;
+    stopSnippet();
+    $('#qLevel').textContent = lv.no ? ('第' + lv.no + '关 · ' + lv.name) : lv.name;
     $('#qProg').textContent = (run.idx + 1) + ' / ' + lv.count;
     $('#qKind').textContent = q.label;
     $('#qPrompt').innerHTML = q.promptHTML;
@@ -829,6 +933,11 @@
     next.hidden = true;
     next.textContent = run.idx + 1 < lv.count ? '下一题 →' : '查看结果 →';
     updateCombo();
+    if (q.kind === 'listen') {
+      const pb = $('#qPlayBtn');
+      if (pb) pb.addEventListener('click', function () { playSnippet(q.audioId, pb); });
+      playSnippet(q.audioId, pb);
+    }
     if (lv.time) {
       const wrap = $('#qTimerWrap');
       wrap.hidden = false;
@@ -856,6 +965,7 @@
     if (!run || run.answered) return;
     run.answered = true;
     clearQuestionTimer();
+    stopSnippet();
     const q = run.qs[run.idx];
     const correct = i >= 0 && q.options[i] === q.answer;
     $$('.opt', $('#qOpts')).forEach(function (b, k) {
@@ -910,7 +1020,7 @@
   function nextQuestion() {
     if (!run || !run.answered) return;
     run.answered = false;
-    stopAudio();
+    stopAudio(); stopSnippet();
     if (run.idx + 1 < run.lv.count) {
       run.idx++;
       renderQuestion();
@@ -921,168 +1031,248 @@
 
   function finishLevel() {
     clearQuestionTimer();
-    stopAudio();
+    stopAudio(); stopSnippet();
     const lv = run.lv, total = lv.count, ok = run.correct;
     const rate = ok / total;
     const stars = rate >= 1 ? 3 : rate >= 0.8 ? 2 : rate >= 0.6 ? 1 : 0;
-    const prevStars = store.stars[lv.id] || 0;
-    if (stars > prevStars) store.stars[lv.id] = stars;
-    const isBest = run.score > (store.best || 0);
-    if (isBest) store.best = run.score;
+    const isListen = !!lv.listen;
+    let isBest = false;
+    if (isListen) {
+      isBest = run.score > (store.listenBest || 0);
+      if (isBest) store.listenBest = run.score;
+    } else {
+      const prevStars = store.stars[lv.id] || 0;
+      if (stars > prevStars) store.stars[lv.id] = stars;
+      isBest = run.score > (store.best || 0);
+      if (isBest) store.best = run.score;
+    }
     saveStore();
 
     $('#resStars').innerHTML = [1, 2, 3].map(i => i <= stars ? '★' : '<span class="off">★</span>').join('');
-    $('#resTitle').textContent = stars === 3 ? '诗冠群英！' : stars === 2 ? '才思敏捷！' : stars === 1 ? '过关啦！' : '再练一练吧';
-    $('#resSub').textContent = '第' + lv.no + '关 · ' + lv.name + '　' + ok + ' / ' + total + ' 题';
+    $('#resTitle').textContent = isListen
+      ? (stars === 3 ? '金耳朵！' : stars === 2 ? '耳聪目明！' : stars === 1 ? '过关啦！' : '再听几遍试试')
+      : (stars === 3 ? '诗冠群英！' : stars === 2 ? '才思敏捷！' : stars === 1 ? '过关啦！' : '再练一练吧');
+    $('#resSub').textContent = isListen
+      ? ('听音辨诗 · ' + ok + ' / ' + total + ' 题')
+      : ('第' + lv.no + '关 · ' + lv.name + '　' + ok + ' / ' + total + ' 题');
     $('#resScore').textContent = run.score;
     $('#resRight').textContent = ok + '/' + total;
     $('#resCombo').textContent = run.maxCombo;
     $('#resNew').hidden = !isBest;
 
     const idx = LEVELS.findIndex(l => l.id === lv.id);
-    const nextLv = LEVELS[idx + 1];
+    const nextLv = isListen ? null : LEVELS[idx + 1];
     const nextBtn = $('#resNext');
     if (nextLv && levelUnlocked(idx + 1)) {
       nextBtn.hidden = false;
       nextBtn.textContent = '下一关 · ' + nextLv.name + ' →';
       nextBtn.onclick = function () { startLevel(nextLv.id); };
-    } else if (!nextLv) {
-      nextBtn.hidden = true;
     } else {
       nextBtn.hidden = true;
     }
-    $('#resRetry').onclick = function () { startLevel(lv.id); };
-    $('#resBack').onclick = showLevels;
+    $('#resRetry').onclick = function () { isListen ? startListen() : startLevel(lv.id); };
+    const backBtn = $('#resBack');
+    backBtn.textContent = isListen ? '返回首页' : '返回五关';
+    backBtn.onclick = isListen ? backHome : showLevels;
     show('result');
   }
 
   function quitQuiz() {
     if (!run) return;
     if (!window.confirm('退出本关？本关成绩不会保存哦')) return;
+    const wasListen = !!(run.lv && run.lv.listen);
     clearQuestionTimer();
-    stopAudio();
+    stopAudio(); stopSnippet();
     run = null;
-    showLevels();
+    if (wasListen) backHome(); else showLevels();
   }
 
   /* ============================================================
-     飞花令
+     九宫格对诗
      ============================================================ */
-  let fhl = null;
+  let match = null;
 
-  function renderLing() {
-    const host = $('#lingGrid');
-    host.innerHTML = LING_CHARS.map(function (ch) {
-      return '<button class="ling-chip" type="button" data-ch="' + ch + '"><b>' + ch + '</b><span>' + charMap[ch].length + ' 句</span></button>';
+  function buildMatchBoard() {
+    for (let attempt = 0; attempt < 300; attempt++) {
+      const chosen = [], texts = [];
+      let ok = true;
+      for (let i = 0; i < 4; i++) {
+        let got = null;
+        for (let k = 0; k < 80; k++) {
+          const p = rand(MATCH_PAIRS);
+          if (texts.indexOf(p.prev) >= 0 || texts.indexOf(p.next) >= 0) continue;
+          got = p; break;
+        }
+        if (!got) { ok = false; break; }
+        chosen.push(got);
+        texts.push(got.prev, got.next);
+      }
+      if (!ok) continue;
+
+      // 干扰句：与九宫格里任何一句都不构成上下句关系
+      let decoy = null;
+      for (let k = 0; k < 80; k++) {
+        const c = rand(DECOY_POOL);
+        if (texts.indexOf(c) >= 0) continue;
+        let bad = false;
+        for (const t of texts) {
+          if (pairKeys.has(c + '|' + t) || pairKeys.has(t + '|' + c)) { bad = true; break; }
+        }
+        if (!bad) { decoy = c; break; }
+      }
+      if (!decoy) continue;
+
+      // 总校核：九张牌之间除了计划的 4 对，不允许有别的“成对”关系
+      const all = texts.concat([decoy]);
+      const intended = new Set();
+      chosen.forEach(p => intended.add(p.prev + '|' + p.next));
+      for (let i = 0; i < all.length && ok; i++) {
+        for (let j = 0; j < all.length; j++) {
+          if (i === j) continue;
+          const key = all[i] + '|' + all[j];
+          if (pairKeys.has(key) && !intended.has(key)) { ok = false; break; }
+        }
+      }
+      if (!ok) continue;
+
+      const board = [];
+      chosen.forEach(function (p, idx) {
+        board.push({ text: p.prev, pairId: idx, role: 'prev', state: 'idle' });
+        board.push({ text: p.next, pairId: idx, role: 'next', state: 'idle' });
+      });
+      board.push({ text: decoy, pairId: -1, role: 'decoy', state: 'idle' });
+      return shuffle(board);
+    }
+    return null;
+  }
+
+  function renderMatchBoard() {
+    const host = $('#mBoard');
+    host.innerHTML = match.board.map(function (c, i) {
+      return '<button class="m-card' + (c.state === 'ok' ? ' ok' : '') + '" type="button" data-i="' + i + '"' + (c.state === 'ok' ? ' disabled' : '') + '>' + esc(c.text) + '</button>';
     }).join('');
-    $$('.ling-chip', host).forEach(b => b.addEventListener('click', function () { startFhl(b.dataset.ch); }));
-  }
-
-  function startFhl(ch) {
-    stopAudio();
-    if (fhl) cancelAnimationFrame(fhl.raf);
-    fhl = { char: ch, score: 0, combo: 0, maxCombo: 0, deadline: 0, raf: 0, playing: true, cleared: 0, board: [], targetsLeft: 0, clearing: false };
-    $('#fhlChar').textContent = ch;
-    $('#fhlTipText').textContent = ch;
-    $('#fhlScore').textContent = '0';
-    $('#fhlBestNow').textContent = store.fhlBest || 0;
-    $('#fhlCombo').classList.remove('on');
-    $('#fhlTimeWrap').classList.remove('low');
-    show('fhl-play');
-    newFhlBoard();
-    fhl.deadline = performance.now() + 60000;
-    tickFhl();
-  }
-
-  function newFhlBoard() {
-    const ch = fhl.char;
-    const targets = pickN(charMap[ch], 3);
-    const cards = [];
-    targets.forEach(function (t) {
-      cards.push({ text: t, hit: true, state: 'idle' });
-      const ds = pickN((byLen.get(t.length) || []).filter(x => x.indexOf(ch) < 0 && x !== t), 2);
-      ds.forEach(x => cards.push({ text: x, hit: false, state: 'idle' }));
+    $$('.m-card', host).forEach(function (b) {
+      b.addEventListener('click', function () { tapMatchCard(+b.dataset.i, b); });
     });
-    fhl.board = shuffle(cards);
-    fhl.targetsLeft = targets.length;
-    fhl.clearing = false;
-    renderFhlBoard();
   }
 
-  function renderFhlBoard() {
-    const host = $('#fhlBoard');
-    host.innerHTML = fhl.board.map(function (c, i) {
-      return '<button class="fhl-card" type="button" data-i="' + i + '">' + esc(c.text) + '</button>';
-    }).join('');
-    $$('.fhl-card', host).forEach(b => b.addEventListener('click', function () { tapFhlCard(+b.dataset.i, b); }));
+  function startMatch() {
+    if (!MATCH_PAIRS.length) { toast('诗库没加载出来，刷新试试～'); return; }
+    const board = buildMatchBoard();
+    if (!board) { toast('诗库打了个盹，再来一次吧～'); return; }
+    stopAudio(); stopSnippet();
+    if (match) cancelAnimationFrame(match.raf);
+    match = { board: board, score: 0, pairs: 0, combo: 0, maxCombo: 0, sel: -1, playing: true, clearing: false, raf: 0, deadline: 0 };
+    $('#mPairs').textContent = '0';
+    $('#mCombo').classList.remove('on');
+    $('#mBestNow').textContent = store.matchBest || 0;
+    $('#mTimeWrap').classList.remove('low');
+    $('#mTime').textContent = '60';
+    show('match');
+    renderMatchBoard();
+    match.deadline = performance.now() + 60000;
+    tickMatch();
   }
 
-  function tapFhlCard(i, btn) {
-    if (!fhl || !fhl.playing || fhl.clearing) return;
-    const c = fhl.board[i];
+  function newMatchBoard() {
+    const board = buildMatchBoard();
+    if (!board) { endMatch(); return; }
+    match.board = board;
+    match.sel = -1;
+    match.clearing = false;
+    renderMatchBoard();
+  }
+
+  function tapMatchCard(i, btn) {
+    if (!match || !match.playing || match.clearing) return;
+    const c = match.board[i];
     if (!c || c.state !== 'idle') return;
-    if (c.hit) {
-      c.state = 'ok';
-      btn.classList.add('ok');
-      btn.disabled = true;
-      fhl.score++;
-      fhl.combo++;
-      fhl.maxCombo = Math.max(fhl.maxCombo, fhl.combo);
-      fhl.targetsLeft--;
-      fhl.deadline += 3000;
-      $('#fhlScore').textContent = fhl.score;
-      const cb = $('#fhlCombo');
-      if (fhl.combo >= 2) { cb.textContent = '连对 ×' + fhl.combo; cb.classList.add('on'); }
-      if (fhl.targetsLeft <= 0) {
-        fhl.clearing = true;
-        fhl.cleared++;
-        fhl.deadline += 3000;
-        toast('清台！+3 秒');
-        setTimeout(function () { if (fhl && fhl.playing) newFhlBoard(); }, 520);
+    if (match.sel === i) {                         // 再点一次：取消选中
+      match.sel = -1;
+      btn.classList.remove('sel');
+      return;
+    }
+    if (match.sel < 0) {                           // 第一张
+      match.sel = i;
+      btn.classList.add('sel');
+      return;
+    }
+    const si = match.sel;
+    const s = match.board[si];
+    const sbtn = $('.m-card[data-i="' + si + '"]', $('#mBoard'));
+    const isPair = s.pairId >= 0 && s.pairId === c.pairId && s.role !== c.role;
+
+    if (isPair) {
+      // 配对成功
+      s.state = 'ok'; c.state = 'ok';
+      if (sbtn) { sbtn.classList.add('ok'); sbtn.classList.remove('sel'); sbtn.disabled = true; }
+      btn.classList.add('ok'); btn.disabled = true;
+      match.sel = -1;
+      match.combo++;
+      match.maxCombo = Math.max(match.maxCombo, match.combo);
+      match.pairs++;
+      match.score += 10 + Math.min(match.combo - 1, 4) * 2;
+      match.deadline += 2000;
+      $('#mPairs').textContent = match.pairs;
+      const cb = $('#mCombo');
+      if (match.combo >= 2) { cb.textContent = '连击 ×' + match.combo; cb.classList.add('on'); }
+      else cb.classList.remove('on');
+      const leftPairs = match.board.filter(x => x.state === 'idle' && x.pairId >= 0).length;
+      if (leftPairs === 0) {
+        match.clearing = true;
+        match.deadline += 3000;
+        toast('清盘！+3 秒');
+        setTimeout(function () { if (match && match.playing) newMatchBoard(); }, 520);
       }
     } else {
-      c.state = 'miss';
-      btn.classList.add('missed');
-      btn.disabled = true;
-      fhl.combo = 0;
-      fhl.deadline -= 4000;
-      $('#fhlCombo').classList.remove('on');
+      // 配错：保留后点的那张为新的选中
+      match.combo = 0;
+      match.deadline -= 3000;
+      $('#mCombo').classList.remove('on');
+      match.sel = i;
+      if (sbtn) { sbtn.classList.remove('sel'); sbtn.classList.add('shake'); }
+      btn.classList.add('sel');
       btn.classList.add('shake');
-      setTimeout(function () { btn.classList.remove('shake'); }, 340);
-      toast('这句里没有「' + fhl.char + '」哦 −4 秒');
+      setTimeout(function () {
+        if (sbtn) sbtn.classList.remove('shake');
+        btn.classList.remove('shake');
+      }, 340);
+      toast('这两句不是一对哦 −3 秒');
     }
   }
 
-  function tickFhl() {
-    if (!fhl || !fhl.playing) return;
-    const left = fhl.deadline - performance.now();
-    if (left <= 0) { endFhl(); return; }
-    $('#fhlTime').textContent = Math.ceil(left / 1000);
-    $('#fhlBarFill').style.width = Math.max(0, Math.min(100, left / 60000 * 100)) + '%';
-    $('#fhlTimeWrap').classList.toggle('low', left <= 10000);
-    fhl.raf = requestAnimationFrame(tickFhl);
+  function tickMatch() {
+    if (!match || !match.playing) return;
+    const left = match.deadline - performance.now();
+    if (left <= 0) { endMatch(); return; }
+    $('#mTime').textContent = Math.ceil(left / 1000);
+    $('#mBarFill').style.width = Math.max(0, Math.min(100, left / 60000 * 100)) + '%';
+    $('#mTimeWrap').classList.toggle('low', left <= 10000);
+    match.raf = requestAnimationFrame(tickMatch);
   }
 
-  function leaveFhl() {
-    if (fhl) { fhl.playing = false; cancelAnimationFrame(fhl.raf); }
-    renderLing();
-    show('fhl-pick');
-  }
-
-  function endFhl() {
-    if (!fhl) return;
-    fhl.playing = false;
-    cancelAnimationFrame(fhl.raf);
-    const score = fhl.score;
-    const isBest = score > (store.fhlBest || 0);
-    if (isBest) store.fhlBest = score;
+  function endMatch() {
+    if (!match) return;
+    match.playing = false;
+    cancelAnimationFrame(match.raf);
+    const isBest = match.score > (store.matchBest || 0);
+    if (isBest) store.matchBest = match.score;
     saveStore();
-    $('#fhlResChar').textContent = fhl.char;
-    $('#fhlResScore').textContent = score;
-    $('#fhlResCombo').textContent = fhl.maxCombo;
-    $('#fhlResBest').textContent = store.fhlBest;
-    $('#fhlResNew').hidden = !isBest;
-    show('fhl-result');
+    $('#mResBest').textContent = store.matchBest;
+    $('#mResScore').textContent = match.score;
+    $('#mResPairs').textContent = match.pairs;
+    $('#mResCombo').textContent = match.maxCombo;
+    $('#mResNew').hidden = !isBest;
+    show('match-result');
+  }
+
+  function leaveMatch() {
+    if (!match || !match.playing) { backHome(); return; }
+    if (!window.confirm('退出本局？本局成绩不会保存哦')) return;
+    match.playing = false;
+    cancelAnimationFrame(match.raf);
+    match = null;
+    backHome();
   }
 
   /* ============================================================
@@ -1092,7 +1282,8 @@
     b.addEventListener('click', function () {
       const go = b.dataset.go;
       if (go === 'levels') showLevels();
-      else if (go === 'fhl-pick') { renderLing(); show('fhl-pick'); }
+      else if (go === 'listen') startListen();
+      else if (go === 'match') startMatch();
       else show(go);
     });
   });
@@ -1103,16 +1294,15 @@
   });
   $('#qQuit').addEventListener('click', quitQuiz);
   $('#qNext').addEventListener('click', nextQuestion);
-  $('#fhlLeave').addEventListener('click', leaveFhl);
-  $('#fhlAgain').addEventListener('click', function () { if (fhl) startFhl(fhl.char); });
-  $('#fhlChange').addEventListener('click', function () { renderLing(); show('fhl-pick'); });
-  $('#fhlHome').addEventListener('click', backHome);
+  $('#mLeave').addEventListener('click', leaveMatch);
+  $('#mAgain').addEventListener('click', function () { startMatch(); });
+  $('#mHome').addEventListener('click', backHome);
 
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') {
       if (currentScreen === 'quiz') quitQuiz();
-      else if (currentScreen === 'levels' || currentScreen === 'fhl-pick' || currentScreen === 'result' || currentScreen === 'fhl-result') backHome();
-      else if (currentScreen === 'fhl-play') leaveFhl();
+      else if (currentScreen === 'match') leaveMatch();
+      else if (currentScreen === 'levels' || currentScreen === 'result' || currentScreen === 'match-result') backHome();
       return;
     }
     if (currentScreen === 'quiz' && run) {
@@ -1135,12 +1325,14 @@
 
   window.__moyun = {
     get run() { return run; },
-    get fhl() { return fhl; },
+    get match() { return match; },
     get screen() { return currentScreen; },
     levels: LEVELS,
     works: WORKS.length,
-    poolInfo: { clauses: clauseFirst.size, pairs: pairs.length, authors: authors.length, chars: LING_CHARS.map(c => c + ':' + charMap[c].length) },
-    buildLevel: buildLevel
+    poolInfo: { clauses: clauseFirst.size, pairs: pairs.length, matchPairs: MATCH_PAIRS.length, listen: LISTEN_POOL.length },
+    buildBoard: buildMatchBoard,
+    buildLevel: buildLevel,
+    qListen: qListen
   };
 })();
 </script>
