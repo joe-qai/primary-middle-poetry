@@ -1668,6 +1668,23 @@
     p023: { file: 'xhs-11-p023.jpg', title: '晓出净慈寺送林子方', quote: '接天莲叶无穷碧，映日荷花别样红。', info: '杨万里 · 宋 · 七言绝句' },
     c003: { file: 'xhs-12-c003.jpg', title: '滕王阁序', quote: '落霞与孤鹜齐飞，秋水共长天一色。', info: '王勃 · 唐 · 骈文' }
   };
+  const SHARE_BASE = './design-preview/daily-poem-card/output/';
+  // 延迟错峰缓存卡片图 File，点击「分享」时若浏览器支持带图系统分享即可同步唤起
+  const shareFileCache = {};
+  function warmShareFiles() {
+    if (/MicroMessenger/i.test(navigator.userAgent) || typeof File === 'undefined') return;
+    const schedule = window.requestIdleCallback || (fn => setTimeout(fn, 800));
+    setTimeout(() => {
+      Object.keys(SHARE_CARDS).forEach((id, idx) => {
+        schedule(() => {
+          const c = SHARE_CARDS[id];
+          fetch(SHARE_BASE + c.file).then(r => r.ok ? r.blob() : null).then(blob => {
+            if (blob) shareFileCache[id] = new File([blob], c.file, { type: 'image/jpeg' });
+          }).catch(() => {});
+        }, { timeout: 3000 });
+      });
+    }, 800);
+  }
   let shareToastTimer = null;
   function showShareToast(msg) {
     const el = $('#shareToast');
@@ -1690,30 +1707,58 @@
       : '《' + (item.title || '') + '》' + (item.author ? item.author + ' · ' : '') + '一起读诗吧（墨韵 · 诗词学习站）';
     const payload = text + ' ' + url;
     const inWeChat = /MicroMessenger/i.test(navigator.userAgent);
-    const copyFallback = () => {
+    const copyText = () => {
       const ok = () => showShareToast(inWeChat
-        ? '已复制文案与链接，粘贴到微信即可发送；也可点右上角 ··· 分享'
-        : '已复制分享文案与链接，打开微信粘贴即可分享～');
+        ? '已打开卡片图，长按可保存/转发；文案与链接也已复制'
+        : '卡片图已开始下载，可发到微信；文案与链接也已复制');
       const fallback = () => {
         const ta = document.createElement('textarea');
         ta.value = payload; ta.style.position = 'fixed'; ta.style.opacity = '0';
         document.body.appendChild(ta); ta.select();
         try { document.execCommand('copy'); ok(); }
-        catch (e) { showShareToast('请手动复制地址栏链接分享'); }
+        catch (e) { showShareToast('请手动保存卡片图分享'); }
         ta.remove();
       };
       if (navigator.clipboard && window.isSecureContext) {
         navigator.clipboard.writeText(payload).then(ok, fallback);
       } else fallback();
     };
-    // 微信内置浏览器不开放网页程序化调起其分享面板，直接复制，避免「调起却无内容」
-    if (inWeChat) { copyFallback(); return; }
-    // 系统浏览器：只分享标题 + 文案 + 精准深链（不附带文件，微信对系统分享 File 兼容差）
-    if (navigator.share) {
+    const openCardImage = () => {
+      const a = document.createElement('a');
+      a.href = SHARE_BASE + c.file;
+      a.target = '_blank'; a.rel = 'noopener';
+      a.download = '墨韵-' + c.title + '.jpg';
+      document.body.appendChild(a); a.click(); a.remove();
+    };
+
+    // 有国风卡片的篇目：分享「诗本身 + 二维码」的卡片图，而不只是链接
+    if (c) {
+      const file = shareFileCache[id];
+      let canShareFile = false;
+      if (!inWeChat && file && navigator.share && navigator.canShare) {
+        try { canShareFile = !!navigator.canShare({ files: [file] }); } catch (e) {}
+      }
+      if (canShareFile) {
+        try {
+          // 只传 files + title：避免混合 text/url 时部分接收端把图片整条丢掉
+          await navigator.share({ files: [file], title });
+          return;
+        } catch (e) {
+          if (e && e.name === 'AbortError') return;
+        }
+      }
+      // 微信内置浏览器 / 不支持系统分享图片：打开卡片图（长按保存或转发）+ 复制文案链接
+      openCardImage();
+      copyText();
+      return;
+    }
+
+    // 未配卡篇目：文案 + 精准深链
+    if (!inWeChat && navigator.share) {
       try { await navigator.share({ title, text, url }); return; }
       catch (e) { if (e && e.name === 'AbortError') return; }
     }
-    copyFallback();
+    copyText();
   }
 
   function openDetail(id) {
@@ -2340,6 +2385,7 @@ function renderProgress() {
     refreshCounts();
     renderAll();
     loadAudioIndex();
+    warmShareFiles();
     bind();
     // 深链：?id=p064 直接打开该篇详情（分享链接/二维码用）
     try {
