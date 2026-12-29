@@ -483,7 +483,7 @@
   }
   .share-img-view.on { display: flex; }
   .share-img-view img {
-    max-width: min(92vw, 440px); max-height: 72dvh;
+    max-width: min(92vw, 440px); max-height: 76dvh;
     border-radius: 8px; box-shadow: 0 18px 60px rgba(0,0,0,0.45);
   }
   .share-img-view-close {
@@ -492,13 +492,11 @@
     border: 1px solid rgba(255,255,255,0.4); background: rgba(0,0,0,0.3);
     color: #fff; font-size: 1.15rem; cursor: pointer;
   }
-  .share-img-view-actions {
-    display: flex; gap: 0.7rem; margin-top: 1.1rem;
+  .share-img-view-hint {
+    margin-top: 1.1rem; color: rgba(255,253,248,0.88);
+    font-family: var(--sans); font-size: 0.85rem; letter-spacing: 0.04em;
+    text-align: center;
   }
-  .share-img-view-actions .btn { background: rgba(255,253,248,0.94); color: var(--ink-2); border-color: rgba(255,253,248,0.6); }
-  .share-img-view-actions .btn:hover { background: #fff; color: var(--accent); }
-  .share-img-view-actions .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .share-img-view-actions .btn.primary:hover { background: var(--accent-2); border-color: var(--accent-2); color: #fff; }
   /* 逐句高亮跟读 */
   .sheet-body .sent { border-radius: 4px; transition: background-color 0.16s, box-shadow 0.16s; }
   .sheet-body .sent.speaking { background: rgba(176, 122, 64, 0.16); box-shadow: 0 0 0 3px rgba(176, 122, 64, 0.16); }
@@ -827,10 +825,7 @@
 <div class="share-img-view" id="shareImgView" role="dialog" aria-modal="true" aria-label="分享卡片图">
   <button class="share-img-view-close" id="shareImgViewClose" aria-label="关闭">✕</button>
   <img id="shareImgViewImg" alt="分享卡片图">
-  <div class="share-img-view-actions">
-    <button class="btn" id="shareImgDownload">保存图片</button>
-    <button class="btn primary" id="shareImgShare">分享</button>
-  </div>
+  <p class="share-img-view-hint">长按图片保存到本地，再分享给好友或朋友圈</p>
 </div>
 
 <script src="data.js"></script>
@@ -1691,40 +1686,7 @@
     c003: { file: 'xhs-12-c003.jpg', title: '滕王阁序', quote: '落霞与孤鹜齐飞，秋水共长天一色。', info: '王勃 · 唐 · 骈文' }
   };
   const SHARE_BASE = './design-preview/daily-poem-card/output/';
-  // 预缓存 12 张专属卡片图 File，保证点击「分享」能在用户手势内同步唤起带图分享
-  const shareFileCache = {};
-  function warmOneShareFile(id) {
-    const c = SHARE_CARDS[id];
-    if (!c || shareFileCache[id] || typeof File === 'undefined') return;
-    fetch(SHARE_BASE + c.file).then(r => r.ok ? r.blob() : null).then(blob => {
-      if (blob) shareFileCache[id] = new File([blob], c.file, { type: 'image/jpeg' });
-    }).catch(() => {});
-  }
-  function warmShareFiles() {
-    if (/MicroMessenger/i.test(navigator.userAgent) || typeof File === 'undefined') return;
-    const schedule = window.requestIdleCallback || (fn => setTimeout(fn, 800));
-    setTimeout(() => {
-      Object.keys(SHARE_CARDS).forEach(id => schedule(() => warmOneShareFile(id), { timeout: 3000 }));
-    }, 800);
-  }
-
   // ===== 默认分享卡（其余 444 篇）：与 B 版同调式的宣纸水墨卡 + 该篇专属二维码 =====
-  function defaultQuote(item) {
-    const keys = KEY_LINES[item.id];
-    if (keys && keys.length) {
-      const best = keys.slice().sort((a, b) => stripAnn(b).length - stripAnn(a).length)[0];
-      const k = stripAnn(best).replace(/[。！？!?；;，,]+$/, '');
-      if (k) return k + '。';
-    }
-    const named = (item.points || []).find(p => /名句[：:]/.test(p));
-    if (named) {
-      const k = stripAnn(named.replace(/^.*?名句[：:]\s*/, '')).replace(/[。！？!?；;，,]+$/, '');
-      if (k) return k + '。';
-    }
-    const line = String(bodyText(item) || '').split('\n').map(s => stripAnn(s).trim()).find(s => s.length > 4);
-    if (line) return line.slice(0, 34).replace(/[。！？!?；;，,]+$/, '') + '。';
-    return '墨韵 · 一起读诗吧';
-  }
   function drawQR(ctx, id, x, y, size) {
     const q = window.POETRY_QR && window.POETRY_QR[id];
     if (!q) return;
@@ -1855,112 +1817,18 @@
     ctx.fillText('扫码 · 读全诗', W / 2, 1366);
     return cv;
   }
-  function dataURLToFile(dataUrl, name) {
-    const parts = dataUrl.split(',');
-    const mime = (parts[0].match(/:(.*?);/) || [])[1] || 'image/jpeg';
-    const bin = atob(parts[1]);
-    const arr = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
-    return new File([arr], name, { type: mime });
-  }
-  function getShareFile(id) {
-    const c = SHARE_CARDS[id];
-    if (c) return shareFileCache[id] || null;
-    const item = byId[id];
-    if (!item) return null;
-    // 同步生成默认卡，保住点击时的用户手势
-    return dataURLToFile(buildDefaultCard(item, id).toDataURL('image/jpeg', 0.92), '墨韵-' + (item.title || id) + '.jpg');
-  }
-  let activeShare = null;
-  let shareObjUrl = null;
-  const isMobileUA = () => /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-  const isWeChatUA = () => /MicroMessenger/i.test(navigator.userAgent);
   function closeShareImgView() {
     $('#shareImgView').classList.remove('on');
-    if (shareObjUrl) { URL.revokeObjectURL(shareObjUrl); shareObjUrl = null; }
-    activeShare = null;
   }
   function shareCurrent(id) {
     const item = byId[id];
     if (!item) return;
     const c = SHARE_CARDS[id];
-    const file = getShareFile(id);
-    const base = (location.origin && location.origin !== 'null')
-      ? location.origin + location.pathname
-      : location.href.split('?')[0].split('#')[0];
-    const title = '《' + (item.title || '') + '》— 墨韵 · 诗词学习站';
-    const url = base + '?id=' + encodeURIComponent(id);
-    closeShareImgView();
-    // 专属卡在线上用同源真实图片 URL（长按保存/转发兼容性最好），默认卡用 blob
-    shareObjUrl = (c && location.origin && location.origin !== 'null')
-      ? SHARE_BASE + c.file
-      : (file ? URL.createObjectURL(file) : (c ? SHARE_BASE + c.file : ''));
-    activeShare = { file: file, title: title, url: url, text: '《' + (item.title || '') + '》' + defaultQuote(item) + '（墨韵 · 诗词学习站）', card: c };
     const img = $('#shareImgViewImg');
-    img.src = shareObjUrl;
+    // 专属卡用同源真实图片 URL，默认卡用 Canvas 现场生成的图片，均支持长按保存
+    img.src = c ? SHARE_BASE + c.file : buildDefaultCard(item, id).toDataURL('image/jpeg', 0.92);
     img.alt = '《' + (item.title || '') + '》分享卡片图';
     $('#shareImgView').classList.add('on');
-  }
-  async function resolveShareFile() {
-    if (activeShare.file) return activeShare.file;
-    if (activeShare.card) {
-      try {
-        const r = await fetch(SHARE_BASE + activeShare.card.file);
-        if (r.ok) return new File([await r.blob()], activeShare.card.file, { type: 'image/jpeg' });
-      } catch (e) {}
-    }
-    return null;
-  }
-  function triggerDownload(file, name) {
-    const u = URL.createObjectURL(file);
-    const a = document.createElement('a');
-    a.href = u; a.download = name;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(u), 4000);
-  }
-  function copyShareFallback() {
-    const payload = activeShare.text + ' ' + activeShare.url;
-    if (navigator.clipboard && window.isSecureContext) {
-      navigator.clipboard.writeText(payload).catch(() => {});
-    } else {
-      const ta = document.createElement('textarea');
-      ta.value = payload; ta.style.position = 'fixed'; ta.style.opacity = '0';
-      document.body.appendChild(ta); ta.select();
-      try { document.execCommand('copy'); } catch (e) {}
-      ta.remove();
-    }
-  }
-  async function saveShareCard() {
-    if (!activeShare) return;
-    const file = await resolveShareFile();
-    if (!file) return;
-    const name = '墨韵-' + (byId[currentId]?.title || '分享卡') + '.jpg';
-    if (!isMobileUA()) { triggerDownload(file, name); return; }
-    if (!isWeChatUA() && navigator.share && navigator.canShare) {
-      try {
-        if (navigator.canShare({ files: [file] })) {
-          await navigator.share({ files: [file], title: activeShare.title });
-          return;
-        }
-      } catch (e) { if (e && e.name === 'AbortError') return; }
-    }
-  }
-  async function sendShareCard() {
-    if (!activeShare || isWeChatUA()) return;
-    const file = await resolveShareFile();
-    if (file && navigator.share && navigator.canShare) {
-      try {
-        if (navigator.canShare({ files: [file] })) {
-          await navigator.share({ files: [file], title: activeShare.title });
-          return;
-        }
-      } catch (e) { if (e && e.name === 'AbortError') return; }
-    }
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: activeShare.title, text: activeShare.text, url: activeShare.url });
-      } catch (e) { if (e && e.name === 'AbortError') return; }
-    }
   }
 
   function openDetail(id) {
@@ -1981,7 +1849,6 @@
     $('#sheetTitle').textContent = item.title || '';
     $('#sheetBy').textContent = item.author ? `${item.dynasty ? item.dynasty + ' · ' : ''}${item.author}` : (item.dynasty || '');
     $('#sheetBody').innerHTML = detailHTML(item);
-    warmOneShareFile(id);
 
     const isDone = done.has(id);
     const btn = $('#doneBtn');
@@ -2556,8 +2423,6 @@ function renderProgress() {
     $('#speakBtn').addEventListener('click', toggleSpeech);
     $('#shareBtn').addEventListener('click', () => { if (currentId) shareCurrent(currentId); });
     $('#shareImgViewClose').addEventListener('click', closeShareImgView);
-    $('#shareImgDownload').addEventListener('click', saveShareCard);
-    $('#shareImgShare').addEventListener('click', sendShareCard);
     $('#shareImgView').addEventListener('click', e => { if (e.target === $('#shareImgView')) closeShareImgView(); });
     if (audioEl) {
       audioEl.addEventListener('timeupdate', onAudioTime);
@@ -2595,7 +2460,6 @@ function renderProgress() {
     refreshCounts();
     renderAll();
     loadAudioIndex();
-    warmShareFiles();
     bind();
     // 深链：?id=p064 直接打开该篇详情（分享链接/二维码用）
     try {
