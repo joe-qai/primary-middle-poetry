@@ -510,6 +510,7 @@
   .share-img-view-actions .btn:hover { background: #fff; color: var(--accent); }
   .share-img-view-actions .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
   .share-img-view-actions .btn.primary:hover { background: var(--accent-2); border-color: var(--accent-2); color: #fff; }
+  .share-img-view.guide img { outline: 2px dashed rgba(181,133,43,.9); outline-offset: 4px; }
   .share-img-view-tip {
     position: absolute; bottom: 1.1rem; left: 0; right: 0;
     text-align: center; color: rgba(255,255,255,0.85);
@@ -845,10 +846,10 @@
   <button class="share-img-view-close" id="shareImgViewClose" aria-label="关闭">✕</button>
   <img id="shareImgViewImg" alt="分享卡片图">
   <div class="share-img-view-actions">
-    <button class="btn" id="shareImgDownload">下载图片</button>
+    <button class="btn" id="shareImgDownload">保存图片</button>
     <button class="btn primary" id="shareImgShare">分享</button>
   </div>
-  <div class="share-img-view-tip">分享可直接发到微信 / 朋友圈等第三方应用</div>
+  <div class="share-img-view-tip" id="shareImgTip">手机可长按卡片图保存或转发；桌面点「保存图片」下载</div>
 </div>
 
 <script src="data.js"></script>
@@ -1869,6 +1870,24 @@
   }
   let activeShare = null;
   let shareObjUrl = null;
+  const isMobileUA = () => /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  const isWeChatUA = () => /MicroMessenger/i.test(navigator.userAgent);
+  function guideLongPress(msg) {
+    $('#shareImgTip').textContent = msg;
+    $('#shareImgView').classList.add('guide');
+    showShareToast(msg);
+  }
+  function setShareTip() {
+    const view = $('#shareImgView');
+    view.classList.remove('guide');
+    if (isWeChatUA()) {
+      $('#shareImgTip').textContent = '长按上方卡片图 → 保存图片 / 转发给朋友；或点右上角 ··· 分享';
+    } else if (isMobileUA()) {
+      $('#shareImgTip').textContent = '长按卡片图可保存或转发；「保存图片」存相册，「分享」发第三方应用';
+    } else {
+      $('#shareImgTip').textContent = '电脑端点「保存图片」下载，也可右键卡片图另存为';
+    }
+  }
   function closeShareImgView() {
     $('#shareImgView').classList.remove('on');
     if (shareObjUrl) { URL.revokeObjectURL(shareObjUrl); shareObjUrl = null; }
@@ -1885,53 +1904,101 @@
     const title = '《' + (item.title || '') + '》— 墨韵 · 诗词学习站';
     const url = base + '?id=' + encodeURIComponent(id);
     closeShareImgView();
-    shareObjUrl = file ? URL.createObjectURL(file) : (c ? SHARE_BASE + c.file : '');
+    // 专属卡在线上用同源真实图片 URL（长按保存/转发兼容性最好），默认卡用 blob
+    shareObjUrl = (c && location.origin && location.origin !== 'null')
+      ? SHARE_BASE + c.file
+      : (file ? URL.createObjectURL(file) : (c ? SHARE_BASE + c.file : ''));
     activeShare = { file: file, title: title, url: url, text: '《' + (item.title || '') + '》' + defaultQuote(item) + '（墨韵 · 诗词学习站）', card: c };
     const img = $('#shareImgViewImg');
     img.src = shareObjUrl;
     img.alt = '《' + (item.title || '') + '》分享卡片图';
     $('#shareImgView').classList.add('on');
+    setShareTip();
   }
-  function downloadShareCard() {
-    if (!activeShare) return;
-    const item = byId[currentId] || {};
+  async function resolveShareFile() {
+    if (activeShare.file) return activeShare.file;
+    if (activeShare.card) {
+      try {
+        const r = await fetch(SHARE_BASE + activeShare.card.file);
+        if (r.ok) return new File([await r.blob()], activeShare.card.file, { type: 'image/jpeg' });
+      } catch (e) {}
+    }
+    return null;
+  }
+  function triggerDownload(file, name) {
+    const u = URL.createObjectURL(file);
     const a = document.createElement('a');
-    if (activeShare.file && shareObjUrl && shareObjUrl.startsWith('blob:')) {
-      a.href = shareObjUrl;
-    } else if (activeShare.card) {
-      a.href = SHARE_BASE + activeShare.card.file;
-    } else return;
-    a.download = '墨韵-' + (item.title || '分享卡') + '.jpg';
+    a.href = u; a.download = name;
     document.body.appendChild(a); a.click(); a.remove();
-    showShareToast('卡片图已开始下载');
+    setTimeout(() => URL.revokeObjectURL(u), 4000);
+  }
+  function copyShareFallback() {
+    const payload = activeShare.text + ' ' + activeShare.url;
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(payload).catch(() => {});
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = payload; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      ta.remove();
+    }
+  }
+  async function saveShareCard() {
+    if (!activeShare) return;
+    const file = await resolveShareFile();
+    if (!file) { guideLongPress('请长按上方卡片图保存到相册'); return; }
+    const name = '墨韵-' + (byId[currentId]?.title || '分享卡') + '.jpg';
+    // 桌面：直接下载文件
+    if (!isMobileUA()) {
+      triggerDownload(file, name);
+      showShareToast('卡片图已开始下载');
+      return;
+    }
+    // 手机系统浏览器：唤起系统面板，iOS 点「存储图像」即可直接存入相册
+    if (!isWeChatUA() && navigator.share && navigator.canShare) {
+      try {
+        if (navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: activeShare.title });
+          return;
+        }
+      } catch (e) {
+        if (e && e.name === 'AbortError') return;
+      }
+    }
+    guideLongPress(isWeChatUA()
+      ? '长按上方卡片图 → 保存图片；若失败，点右上角 ··· → 在浏览器打开再长按保存'
+      : '长按上方卡片图 → 保存到相册 / 存储图像');
   }
   async function sendShareCard() {
     if (!activeShare) return;
-    let file = activeShare.file;
-    if (!file && activeShare.card) {
-      // 预热未完成或 file:// 下按需取一次卡片图
+    // 微信内置浏览器不开放网页调起其分享面板，直接给可靠的长按路径
+    if (isWeChatUA()) {
+      copyShareFallback();
+      guideLongPress('长按卡片图 → 转发给朋友 / 分享到朋友圈；文案与链接也已复制，也可点右上角 ··· 分享');
+      return;
+    }
+    const file = await resolveShareFile();
+    if (file && navigator.share && navigator.canShare) {
       try {
-        const r = await fetch(SHARE_BASE + activeShare.card.file);
-        if (r.ok) file = new File([await r.blob()], activeShare.card.file, { type: 'image/jpeg' });
-      } catch (e) {}
+        if (navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: activeShare.title });
+          return;
+        }
+      } catch (e) {
+        if (e && e.name === 'AbortError') return;
+      }
     }
-    if (!file || !navigator.share) {
-      showShareToast('当前浏览器不支持直接分享图片，可点「下载图片」后发送到微信，或长按卡片图转发');
-      return;
+    // 不支持带图分享时退到文案 + 深链（不混传 files，避免微信丢整条 payload）
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: activeShare.title, text: activeShare.text, url: activeShare.url });
+        return;
+      } catch (e) {
+        if (e && e.name === 'AbortError') return;
+      }
     }
-    let canShareFile = false;
-    if (navigator.canShare) {
-      try { canShareFile = !!navigator.canShare({ files: [file] }); } catch (e) {}
-    }
-    if (!canShareFile) {
-      showShareToast('当前环境暂不支持直接分享图片，可点「下载图片」后发送到微信');
-      return;
-    }
-    try {
-      await navigator.share({ files: [file], title: activeShare.title });
-    } catch (e) {
-      if (e && e.name !== 'AbortError') showShareToast('分享失败，可点「下载图片」后手动发送');
-    }
+    guideLongPress('当前环境不支持直接分享图片，请长按卡片图转发，或先保存图片再发送');
   }
 
   function openDetail(id) {
@@ -2527,7 +2594,7 @@ function renderProgress() {
     $('#speakBtn').addEventListener('click', toggleSpeech);
     $('#shareBtn').addEventListener('click', () => { if (currentId) shareCurrent(currentId); });
     $('#shareImgViewClose').addEventListener('click', closeShareImgView);
-    $('#shareImgDownload').addEventListener('click', downloadShareCard);
+    $('#shareImgDownload').addEventListener('click', saveShareCard);
     $('#shareImgShare').addEventListener('click', sendShareCard);
     $('#shareImgView').addEventListener('click', e => { if (e.target === $('#shareImgView')) closeShareImgView(); });
     if (audioEl) {
