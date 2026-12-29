@@ -424,11 +424,14 @@
     color: var(--ink-4); margin-bottom: 0.35rem; display: flex; gap: 0.5rem; align-items: center;
     flex-wrap: wrap;
   }
-  .sheet-head h2 { font-size: clamp(1.35rem, 3.6vw, 1.75rem); font-weight: 900; letter-spacing: 0.08em; line-height: 1.3; padding-right: 7.8rem; }
+  .sheet-head h2 { font-size: clamp(1.35rem, 3.6vw, 1.75rem); font-weight: 900; letter-spacing: 0.08em; line-height: 1.3; padding-right: 13.5rem; }
   .sheet-head .by { font-family: var(--sans); font-size: 0.85rem; color: var(--ink-3); margin-top: 0.3rem; }
-  .sheet-close {
+  .sheet-head-actions {
     position: absolute; top: 1rem; right: 1rem;
-    width: 36px; height: 36px; border-radius: 50%;
+    display: flex; align-items: center; gap: 0.45rem;
+  }
+  .sheet-close {
+    width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
     border: 1px solid var(--line-strong); background: rgba(255,253,248,0.85);
     color: var(--ink-2); font-size: 1.1rem; cursor: pointer;
     display: grid; place-items: center; transition: all 0.18s;
@@ -436,7 +439,6 @@
   .sheet-close:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
   /* 朗读正文 */
   .sheet-speak {
-    position: absolute; top: 1rem; right: 3.6rem;
     height: 36px; padding: 0 0.9rem; border-radius: 18px;
     border: 1px solid var(--line-strong); background: rgba(255,253,248,0.85);
     color: var(--ink-2); font-family: var(--sans); font-size: 0.78rem;
@@ -447,9 +449,62 @@
   .sheet-speak:hover { border-color: var(--accent-2); color: var(--accent); }
   .sheet-speak.on { background: var(--accent); border-color: var(--accent); color: #fff; }
   .sheet-speak.on:hover { background: var(--accent-2); border-color: var(--accent-2); color: #fff; }
+  /* 分享卡入口（仅已配卡的 12 篇显示） */
+  .sheet-share {
+    height: 36px; padding: 0 0.9rem; border-radius: 18px;
+    border: 1px solid var(--line-strong); background: rgba(255,253,248,0.85);
+    color: var(--ink-2); font-family: var(--sans); font-size: 0.78rem;
+    letter-spacing: 0.06em; cursor: pointer; display: inline-flex;
+    align-items: center; gap: 0.3rem; transition: all 0.18s; white-space: nowrap;
+  }
+  .sheet-share::before { content: '❖'; font-size: 0.82rem; line-height: 1; color: var(--accent); }
+  .sheet-share:hover { border-color: var(--accent-2); color: var(--accent); }
+  .sheet-share[hidden] { display: none; }
   @media (max-width: 520px) {
-    .sheet-speak { top: 0.85rem; right: 3.3rem; height: 32px; padding: 0 0.7rem; font-size: 0.72rem; }
-    .sheet-close { top: 0.85rem; right: 0.9rem; width: 32px; height: 32px; }
+    .sheet-head h2 { padding-right: 11rem; }
+    .sheet-head-actions { top: 0.85rem; right: 0.9rem; gap: 0.3rem; }
+    .sheet-speak, .sheet-share { height: 32px; padding: 0 0.65rem; font-size: 0.72rem; }
+    .sheet-close { width: 32px; height: 32px; }
+  }
+
+  /* 分享卡弹层 */
+  .share-overlay {
+    position: fixed; inset: 0; z-index: 300;
+    background: rgba(32,32,29,0.72); backdrop-filter: blur(3px);
+    display: none; align-items: center; justify-content: center;
+    padding: 1.2rem; overflow-y: auto;
+  }
+  .share-overlay.on { display: flex; }
+  .share-dialog {
+    position: relative; width: auto; max-width: 100%; max-height: 100%;
+    display: flex; flex-direction: column; align-items: center; gap: 0.9rem;
+  }
+  .share-dialog img {
+    display: block; max-height: calc(100dvh - 10rem); max-width: min(92vw, 460px);
+    width: auto; height: auto; border-radius: 8px;
+    box-shadow: 0 18px 50px rgba(0,0,0,0.35);
+  }
+  .share-close {
+    position: absolute; top: -0.4rem; right: -0.4rem;
+    width: 36px; height: 36px; border-radius: 50%;
+    border: 1px solid var(--line-strong); background: var(--card);
+    color: var(--ink-2); font-size: 1.1rem; cursor: pointer;
+    display: grid; place-items: center; z-index: 2;
+  }
+  .share-close:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .share-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; justify-content: center; }
+  .share-actions .btn { background: rgba(255,253,248,0.94); color: var(--ink-2); border-color: rgba(255,253,248,0.6); }
+  .share-actions .btn:hover { background: #fff; color: var(--accent); }
+  .share-actions .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .share-actions .btn.primary:hover { background: var(--accent-2); border-color: var(--accent-2); color: #fff; }
+  .share-hint {
+    min-height: 1.2rem; font-size: 0.78rem; color: #f6f1e7;
+    text-align: center; letter-spacing: 0.04em;
+  }
+  @media (max-width: 520px) {
+    .share-overlay { padding: 0.8rem; }
+    .share-dialog img { max-width: 94vw; max-height: calc(100dvh - 9rem); }
+    .share-close { top: -0.2rem; right: 0; }
   }
   /* 逐句高亮跟读 */
   .sheet-body .sent { border-radius: 4px; transition: background-color 0.16s, box-shadow 0.16s; }
@@ -759,8 +814,11 @@
       <div class="kicker" id="sheetKicker"></div>
       <h2 id="sheetTitle"></h2>
       <div class="by" id="sheetBy"></div>
-      <button class="sheet-speak" id="speakBtn" aria-label="朗读正文">朗读</button>
-      <button class="sheet-close" id="sheetClose" aria-label="关闭">✕</button>
+      <div class="sheet-head-actions">
+        <button class="sheet-speak" id="speakBtn" aria-label="朗读正文">朗读</button>
+        <button class="sheet-share" id="shareBtn" aria-label="查看分享卡" hidden>分享卡</button>
+        <button class="sheet-close" id="sheetClose" aria-label="关闭">✕</button>
+      </div>
     </div>
     <div class="sheet-body" id="sheetBody"></div>
     <audio id="speakAudio" preload="none" playsinline></audio>
@@ -770,6 +828,19 @@
       <button class="btn primary done-btn grow" id="doneBtn">标记已学</button>
       <button class="btn nav-arrows" id="nextBtn"><span class="txt">下一篇</span> <span>›</span></button>
     </div>
+  </div>
+</div>
+
+<!-- 分享卡弹层（由详情页「分享卡」按钮唤起） -->
+<div class="share-overlay" id="shareOverlay" role="dialog" aria-modal="true" aria-label="国风分享卡">
+  <div class="share-dialog">
+    <button class="share-close" id="shareClose" aria-label="关闭">✕</button>
+    <img id="shareImg" src="./design-preview/daily-poem-card/output/xhs-01-p064.jpg" alt="国风分享卡">
+    <div class="share-actions">
+      <a class="btn primary" id="shareDownload" download>下载图片</a>
+      <button class="btn" id="shareCopy">复制文案</button>
+    </div>
+    <div class="share-hint" id="shareHint" role="status" aria-live="polite"></div>
   </div>
 </div>
 
@@ -1614,6 +1685,54 @@
     speechTimer = setTimeout(() => { speechTimer = null; speakNext(token); }, 60);
   }
 
+  // ---- 国风分享卡（首发 12 篇，卡片二维码深链到本页 ?id=） ----
+  const SHARE_CARDS = {
+    p064: { file: 'xhs-01-p064.jpg', title: '山居秋暝', quote: '明月松间照，清泉石上流。', info: '王维 · 唐 · 五言律诗' },
+    p115: { file: 'xhs-02-p115.jpg', title: '水调歌头·明月几时有', quote: '但愿人长久，千里共婵娟。', info: '苏轼 · 宋 · 词' },
+    x015: { file: 'xhs-03-x015.jpg', title: '春江花月夜', quote: '江畔何人初见月？江月何年初照人。', info: '张若虚 · 唐 · 乐府诗' },
+    p065: { file: 'xhs-04-p065.jpg', title: '枫桥夜泊', quote: '月落乌啼霜满天，江枫渔火对愁眠。', info: '张继 · 唐 · 七言绝句' },
+    w020: { file: 'xhs-05-w020.jpg', title: '湖心亭看雪', quote: '湖上影子，惟长堤一痕、湖心亭一点、与余舟一芥。', info: '张岱 · 明 · 小品文' },
+    p098: { file: 'xhs-06-p098.jpg', title: '望岳', quote: '会当凌绝顶，一览众山小。', info: '杜甫 · 唐 · 五言古诗' },
+    m027: { file: 'xhs-07-m027.jpg', title: '送杜少府之任蜀州', quote: '海内存知己，天涯若比邻。', info: '王勃 · 唐 · 五言律诗' },
+    p051: { file: 'xhs-08-p051.jpg', title: '黄鹤楼送孟浩然之广陵', quote: '孤帆远影碧空尽，唯见长江天际流。', info: '李白 · 唐 · 七言绝句' },
+    p100: { file: 'xhs-09-p100.jpg', title: '游山西村', quote: '山重水复疑无路，柳暗花明又一村。', info: '陆游 · 宋 · 七言律诗' },
+    p034: { file: 'xhs-10-p034.jpg', title: '惠崇春江晚景', quote: '竹外桃花三两枝，春江水暖鸭先知。', info: '苏轼 · 宋 · 七言绝句' },
+    p023: { file: 'xhs-11-p023.jpg', title: '晓出净慈寺送林子方', quote: '接天莲叶无穷碧，映日荷花别样红。', info: '杨万里 · 宋 · 七言绝句' },
+    c003: { file: 'xhs-12-c003.jpg', title: '滕王阁序', quote: '落霞与孤鹜齐飞，秋水共长天一色。', info: '王勃 · 唐 · 骈文' }
+  };
+  const SHARE_BASE = './design-preview/daily-poem-card/output/';
+  function openShareCard(id) {
+    const c = SHARE_CARDS[id];
+    if (!c) return;
+    $('#shareImg').src = SHARE_BASE + c.file;
+    $('#shareImg').alt = '《' + c.title + '》国风分享卡';
+    $('#shareDownload').href = SHARE_BASE + c.file;
+    $('#shareDownload').download = '墨韵-' + c.title + '.jpg';
+    $('#shareHint').textContent = '';
+    $('#shareOverlay').classList.add('on');
+  }
+  function closeShareCard() {
+    $('#shareOverlay').classList.remove('on');
+    $('#shareHint').textContent = '';
+  }
+  function copyShareText(id) {
+    const c = SHARE_CARDS[id];
+    if (!c) return;
+    const text = '《' + c.title + '》' + c.quote + ' —— ' + c.info + '（墨韵 · 诗词学习站）';
+    const done = () => { $('#shareHint').textContent = '文案已复制，去分享吧～'; };
+    const fallback = () => {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); }
+      catch (e) { $('#shareHint').textContent = '复制失败，请手动复制'; }
+      ta.remove();
+    };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else fallback();
+  }
+
   function openDetail(id) {
     const item = byId[id];
     if (!item) return;
@@ -1632,6 +1751,7 @@
     $('#sheetTitle').textContent = item.title || '';
     $('#sheetBy').textContent = item.author ? `${item.dynasty ? item.dynasty + ' · ' : ''}${item.author}` : (item.dynasty || '');
     $('#sheetBody').innerHTML = detailHTML(item);
+    $('#shareBtn').hidden = !SHARE_CARDS[id];
 
     const isDone = done.has(id);
     const btn = $('#doneBtn');
@@ -1652,10 +1772,15 @@
   }
 
   function closeDetail() {
+    closeShareCard();
     stopSpeech();
     $('#overlay').classList.remove('on');
     document.body.style.overflow = '';
     currentId = null;
+    // 深链进入的详情关闭后清掉 ?id=，避免刷新又弹出来
+    if (location.search && /[?&]id=/.test(location.search)) {
+      try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
+    }
   }
 
   function toggleDone(id) {
@@ -2188,7 +2313,11 @@ function renderProgress() {
         const card = e.target.closest('.card');
         if (card) { e.preventDefault(); openDetail(card.dataset.id); }
       }
-      if (e.key === 'Escape' && $('#overlay').classList.contains('on')) closeDetail();
+      if (e.key === 'Escape') {
+        if ($('#shareOverlay').classList.contains('on')) { closeShareCard(); return; }
+        if ($('#overlay').classList.contains('on')) closeDetail();
+      }
+      if ($('#shareOverlay').classList.contains('on')) return;
       if ($('#overlay').classList.contains('on')) {
         if (e.key === 'ArrowLeft') navigate(-1);
         if (e.key === 'ArrowRight') navigate(1);
@@ -2197,6 +2326,10 @@ function renderProgress() {
 
     // sheet controls
     $('#speakBtn').addEventListener('click', toggleSpeech);
+    $('#shareBtn').addEventListener('click', () => { if (currentId) openShareCard(currentId); });
+    $('#shareClose').addEventListener('click', closeShareCard);
+    $('#shareOverlay').addEventListener('click', e => { if (e.target === $('#shareOverlay')) closeShareCard(); });
+    $('#shareCopy').addEventListener('click', () => { if (currentId) copyShareText(currentId); });
     if (audioEl) {
       audioEl.addEventListener('timeupdate', onAudioTime);
       audioEl.addEventListener('ended', () => { if (audioMode) stopSpeech(); });
@@ -2234,6 +2367,11 @@ function renderProgress() {
     renderAll();
     loadAudioIndex();
     bind();
+    // 深链：?id=p064 直接打开该篇详情（分享卡二维码用）
+    try {
+      const deepId = new URLSearchParams(location.search).get('id');
+      if (deepId && byId[deepId]) openDetail(deepId);
+    } catch (e) {}
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
