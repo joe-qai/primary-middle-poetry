@@ -485,6 +485,29 @@
     box-shadow: 0 8px 26px rgba(0,0,0,0.2);
   }
   .share-toast.on { opacity: 1; transform: translate(-50%, 0); }
+  /* 不支持系统分享图片时的长按保存/转发视图 */
+  .share-img-view {
+    position: fixed; inset: 0; z-index: 310;
+    background: rgba(32,32,29,0.86);
+    display: none; align-items: center; justify-content: center;
+    padding: 1.5rem;
+  }
+  .share-img-view.on { display: flex; }
+  .share-img-view img {
+    max-width: min(92vw, 460px); max-height: 86dvh;
+    border-radius: 8px; box-shadow: 0 18px 60px rgba(0,0,0,0.45);
+  }
+  .share-img-view-close {
+    position: absolute; top: 1rem; right: 1rem;
+    width: 40px; height: 40px; border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.4); background: rgba(0,0,0,0.3);
+    color: #fff; font-size: 1.15rem; cursor: pointer;
+  }
+  .share-img-view-tip {
+    position: absolute; bottom: 1.6rem; left: 0; right: 0;
+    text-align: center; color: rgba(255,255,255,0.85);
+    font-family: var(--sans); font-size: 0.8rem;
+  }
   /* 逐句高亮跟读 */
   .sheet-body .sent { border-radius: 4px; transition: background-color 0.16s, box-shadow 0.16s; }
   .sheet-body .sent.speaking { background: rgba(176, 122, 64, 0.16); box-shadow: 0 0 0 3px rgba(176, 122, 64, 0.16); }
@@ -811,8 +834,14 @@
 </div>
 
 <div class="share-toast" id="shareToast" role="status" aria-live="polite"></div>
+<div class="share-img-view" id="shareImgView" role="dialog" aria-modal="true" aria-label="分享卡片图">
+  <button class="share-img-view-close" id="shareImgViewClose" aria-label="关闭">✕</button>
+  <img id="shareImgViewImg" alt="分享卡片图">
+  <div class="share-img-view-tip">长按卡片图可保存或转发到微信 / 朋友圈</div>
+</div>
 
 <script src="data.js"></script>
+<script src="data/qr.js"></script>
 <script>
 /* ============================================================
    墨韵 · 应用逻辑
@@ -1669,21 +1698,134 @@
     c003: { file: 'xhs-12-c003.jpg', title: '滕王阁序', quote: '落霞与孤鹜齐飞，秋水共长天一色。', info: '王勃 · 唐 · 骈文' }
   };
   const SHARE_BASE = './design-preview/daily-poem-card/output/';
-  // 延迟错峰缓存卡片图 File，点击「分享」时若浏览器支持带图系统分享即可同步唤起
+  // 预缓存 12 张专属卡片图 File，保证点击「分享」能在用户手势内同步唤起带图分享
   const shareFileCache = {};
+  function warmOneShareFile(id) {
+    const c = SHARE_CARDS[id];
+    if (!c || shareFileCache[id] || typeof File === 'undefined') return;
+    fetch(SHARE_BASE + c.file).then(r => r.ok ? r.blob() : null).then(blob => {
+      if (blob) shareFileCache[id] = new File([blob], c.file, { type: 'image/jpeg' });
+    }).catch(() => {});
+  }
   function warmShareFiles() {
     if (/MicroMessenger/i.test(navigator.userAgent) || typeof File === 'undefined') return;
     const schedule = window.requestIdleCallback || (fn => setTimeout(fn, 800));
     setTimeout(() => {
-      Object.keys(SHARE_CARDS).forEach((id, idx) => {
-        schedule(() => {
-          const c = SHARE_CARDS[id];
-          fetch(SHARE_BASE + c.file).then(r => r.ok ? r.blob() : null).then(blob => {
-            if (blob) shareFileCache[id] = new File([blob], c.file, { type: 'image/jpeg' });
-          }).catch(() => {});
-        }, { timeout: 3000 });
-      });
+      Object.keys(SHARE_CARDS).forEach(id => schedule(() => warmOneShareFile(id), { timeout: 3000 }));
     }, 800);
+  }
+
+  // ===== 默认分享卡（其余 444 篇）：与 B 版同调式的宣纸水墨卡 + 该篇专属二维码 =====
+  function defaultQuote(item) {
+    const keys = KEY_LINES[item.id];
+    if (keys && keys.length) {
+      const best = keys.slice().sort((a, b) => stripAnn(b).length - stripAnn(a).length)[0];
+      const k = stripAnn(best).replace(/[。！？!?；;，,]+$/, '');
+      if (k) return k + '。';
+    }
+    const named = (item.points || []).find(p => /名句[：:]/.test(p));
+    if (named) {
+      const k = stripAnn(named.replace(/^.*?名句[：:]\s*/, '')).replace(/[。！？!?；;，,]+$/, '');
+      if (k) return k + '。';
+    }
+    const line = String(bodyText(item) || '').split('\n').map(s => stripAnn(s).trim()).find(s => s.length > 4);
+    if (line) return line.slice(0, 34).replace(/[。！？!?；;，,]+$/, '') + '。';
+    return '墨韵 · 一起读诗吧';
+  }
+  function drawQR(ctx, id, x, y, size) {
+    const q = window.POETRY_QR && window.POETRY_QR[id];
+    if (!q) return;
+    const n = q[0], bin = atob(q[1]);
+    const cell = size / (n + 4); // 自带 2 模块静区
+    ctx.fillStyle = '#fbf8f0';
+    ctx.fillRect(x, y, size, size);
+    ctx.fillStyle = '#2f2d28';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+      const idx = r * n + c;
+      if (bin[idx >> 3] && (bin[idx >> 3].charCodeAt(0) & (0x80 >> (idx & 7)))) {
+        ctx.fillRect(x + (c + 2) * cell, y + (r + 2) * cell, Math.ceil(cell), Math.ceil(cell));
+      }
+    }
+  }
+  function buildDefaultCard(item, id) {
+    const W = 1080, H = 1440;
+    const cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d');
+    const serif = "'KaiTi','STKaiti','Noto Serif SC','Songti SC','SimSun',serif";
+    const sans = "'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif";
+    // 宣纸底 + 淡墨晕染
+    const bg = ctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#faf6ec'); bg.addColorStop(0.55, '#f4eee0'); bg.addColorStop(1, '#efe7d6');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+    const wash = ctx.createRadialGradient(560, 620, 40, 560, 620, 520);
+    wash.addColorStop(0, 'rgba(60,58,52,0.055)'); wash.addColorStop(1, 'rgba(60,58,52,0)');
+    ctx.fillStyle = wash; ctx.fillRect(0, 0, W, H);
+    // 淡墨远山一抹
+    ctx.fillStyle = 'rgba(58,56,50,0.075)';
+    ctx.beginPath();
+    ctx.moveTo(0, 720);
+    ctx.bezierCurveTo(180, 610, 320, 650, 470, 560);
+    ctx.bezierCurveTo(610, 470, 740, 610, 880, 540);
+    ctx.bezierCurveTo(960, 500, 1020, 540, W, 520);
+    ctx.lineTo(W, 900); ctx.lineTo(0, 900); ctx.closePath(); ctx.fill();
+    // 右上朱砂印章「墨韵」
+    ctx.fillStyle = '#a8342a';
+    ctx.fillRect(902, 64, 96, 96);
+    ctx.fillStyle = '#fffdf8';
+    ctx.font = "400 40px " + serif;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('墨', 950, 90); ctx.fillText('韵', 950, 134);
+    // 标题（按字数自适应，避开右侧）
+    const title = String(item.title || '');
+    const tsize = title.length <= 4 ? 106 : title.length <= 7 ? 92 : title.length <= 10 ? 76 : title.length <= 13 ? 66 : 56;
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = '#2f2d28';
+    ctx.font = "400 " + tsize + "px " + serif;
+    let tx = 80;
+    for (const ch of title) {
+      if (tx + tsize > 800) break;
+      ctx.fillText(ch, tx, 1030); tx += ctx.measureText(ch).width + tsize * 0.12;
+    }
+    // 经典一句（最多两行，避开右侧二维码）
+    const quote = defaultQuote(item);
+    const qsize = quote.length > 26 ? 28 : quote.length > 18 ? 31 : 33;
+    ctx.fillStyle = '#3a3832'; ctx.font = "400 " + qsize + "px " + serif;
+    let line = '', qy = 1122, lines = 0;
+    for (const ch of quote) {
+      if (ctx.measureText(line + ch).width > 700) {
+        ctx.fillText(line, 80, qy); qy += qsize * 1.55; lines++;
+        line = ch; if (lines >= 2) break;
+      } else line += ch;
+    }
+    if (lines < 2 && line) ctx.fillText(line, 80, qy);
+    // 细线 + 作者信息
+    ctx.strokeStyle = 'rgba(51,49,44,.32)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(80, 1282); ctx.lineTo(780, 1282); ctx.stroke();
+    const info = [item.author, item.dynasty, item.grade || item.tag].filter(Boolean).join(' · ');
+    ctx.fillStyle = 'rgba(51,49,44,.65)'; ctx.font = "400 24px " + sans;
+    ctx.fillText(info.slice(0, 28), 80, 1332);
+    // 右下角二维码 + 说明
+    drawQR(ctx, id, 852, 1168, 148);
+    ctx.fillStyle = '#6f6b62'; ctx.font = "400 17px " + sans; ctx.textAlign = 'center';
+    ctx.fillText('扫码 · 读全诗', 926, 1342);
+    return cv;
+  }
+  function dataURLToFile(dataUrl, name) {
+    const parts = dataUrl.split(',');
+    const mime = (parts[0].match(/:(.*?);/) || [])[1] || 'image/jpeg';
+    const bin = atob(parts[1]);
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return new File([arr], name, { type: mime });
+  }
+  function getShareFile(id) {
+    const c = SHARE_CARDS[id];
+    if (c) return shareFileCache[id] || null;
+    const item = byId[id];
+    if (!item) return null;
+    // 同步生成默认卡，保住点击时的用户手势
+    return dataURLToFile(buildDefaultCard(item, id).toDataURL('image/jpeg', 0.92), '墨韵-' + (item.title || id) + '.jpg');
   }
   let shareToastTimer = null;
   function showShareToast(msg) {
@@ -1704,60 +1846,39 @@
     const title = '《' + (item.title || '') + '》— 墨韵 · 诗词学习站';
     const text = c
       ? '《' + c.title + '》' + c.quote + ' —— ' + c.info + '（墨韵 · 诗词学习站）'
-      : '《' + (item.title || '') + '》' + (item.author ? item.author + ' · ' : '') + '一起读诗吧（墨韵 · 诗词学习站）';
+      : '《' + (item.title || '') + '》' + defaultQuote(item) + '（墨韵 · 诗词学习站）';
     const payload = text + ' ' + url;
     const inWeChat = /MicroMessenger/i.test(navigator.userAgent);
+    const file = getShareFile(id);
+    let canShareFile = false;
+    if (!inWeChat && file && navigator.share && navigator.canShare) {
+      try { canShareFile = !!navigator.canShare({ files: [file] }); } catch (e) {}
+    }
+    if (canShareFile) {
+      try {
+        // 只传 files + title：直接发出卡片图（诗本身 + 二维码）
+        await navigator.share({ files: [file], title });
+        return;
+      } catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    // 微信内置浏览器 / 不支持系统分享图片：展示卡片图供长按保存/转发，并复制文案链接
+    const imgUrl = file ? URL.createObjectURL(file) : (SHARE_BASE + (c ? c.file : ''));
+    const view = $('#shareImgView');
+    $('#shareImgViewImg').src = imgUrl;
+    $('#shareImgViewImg').alt = '《' + (item.title || '') + '》分享卡';
+    view.classList.add('on');
     const copyText = () => {
-      const ok = () => showShareToast(inWeChat
-        ? '已打开卡片图，长按可保存/转发；文案与链接也已复制'
-        : '卡片图已开始下载，可发到微信；文案与链接也已复制');
+      const ok = () => showShareToast('长按卡片图可保存或转发；文案与链接也已复制');
       const fallback = () => {
         const ta = document.createElement('textarea');
         ta.value = payload; ta.style.position = 'fixed'; ta.style.opacity = '0';
         document.body.appendChild(ta); ta.select();
-        try { document.execCommand('copy'); ok(); }
-        catch (e) { showShareToast('请手动保存卡片图分享'); }
+        try { document.execCommand('copy'); ok(); } catch (e) {}
         ta.remove();
       };
-      if (navigator.clipboard && window.isSecureContext) {
-        navigator.clipboard.writeText(payload).then(ok, fallback);
-      } else fallback();
+      if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(payload).then(ok, fallback);
+      else fallback();
     };
-    const openCardImage = () => {
-      const a = document.createElement('a');
-      a.href = SHARE_BASE + c.file;
-      a.target = '_blank'; a.rel = 'noopener';
-      a.download = '墨韵-' + c.title + '.jpg';
-      document.body.appendChild(a); a.click(); a.remove();
-    };
-
-    // 有国风卡片的篇目：分享「诗本身 + 二维码」的卡片图，而不只是链接
-    if (c) {
-      const file = shareFileCache[id];
-      let canShareFile = false;
-      if (!inWeChat && file && navigator.share && navigator.canShare) {
-        try { canShareFile = !!navigator.canShare({ files: [file] }); } catch (e) {}
-      }
-      if (canShareFile) {
-        try {
-          // 只传 files + title：避免混合 text/url 时部分接收端把图片整条丢掉
-          await navigator.share({ files: [file], title });
-          return;
-        } catch (e) {
-          if (e && e.name === 'AbortError') return;
-        }
-      }
-      // 微信内置浏览器 / 不支持系统分享图片：打开卡片图（长按保存或转发）+ 复制文案链接
-      openCardImage();
-      copyText();
-      return;
-    }
-
-    // 未配卡篇目：文案 + 精准深链
-    if (!inWeChat && navigator.share) {
-      try { await navigator.share({ title, text, url }); return; }
-      catch (e) { if (e && e.name === 'AbortError') return; }
-    }
     copyText();
   }
 
@@ -1779,6 +1900,7 @@
     $('#sheetTitle').textContent = item.title || '';
     $('#sheetBy').textContent = item.author ? `${item.dynasty ? item.dynasty + ' · ' : ''}${item.author}` : (item.dynasty || '');
     $('#sheetBody').innerHTML = detailHTML(item);
+    warmOneShareFile(id);
 
     const isDone = done.has(id);
     const btn = $('#doneBtn');
@@ -2339,7 +2461,10 @@ function renderProgress() {
         const card = e.target.closest('.card');
         if (card) { e.preventDefault(); openDetail(card.dataset.id); }
       }
-      if (e.key === 'Escape' && $('#overlay').classList.contains('on')) closeDetail();
+      if (e.key === 'Escape') {
+        if ($('#shareImgView').classList.contains('on')) { $('#shareImgView').classList.remove('on'); return; }
+        if ($('#overlay').classList.contains('on')) closeDetail();
+      }
       if ($('#overlay').classList.contains('on')) {
         if (e.key === 'ArrowLeft') navigate(-1);
         if (e.key === 'ArrowRight') navigate(1);
@@ -2349,6 +2474,8 @@ function renderProgress() {
     // sheet controls
     $('#speakBtn').addEventListener('click', toggleSpeech);
     $('#shareBtn').addEventListener('click', () => { if (currentId) shareCurrent(currentId); });
+    $('#shareImgViewClose').addEventListener('click', () => $('#shareImgView').classList.remove('on'));
+    $('#shareImgView').addEventListener('click', e => { if (e.target === $('#shareImgView')) $('#shareImgView').classList.remove('on'); });
     if (audioEl) {
       audioEl.addEventListener('timeupdate', onAudioTime);
       audioEl.addEventListener('ended', () => { if (audioMode) stopSpeech(); });
