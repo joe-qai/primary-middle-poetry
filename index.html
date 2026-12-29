@@ -424,7 +424,7 @@
     color: var(--ink-4); margin-bottom: 0.35rem; display: flex; gap: 0.5rem; align-items: center;
     flex-wrap: wrap;
   }
-  .sheet-head h2 { font-size: clamp(1.35rem, 3.6vw, 1.75rem); font-weight: 900; letter-spacing: 0.08em; line-height: 1.3; padding-right: 13.5rem; }
+  .sheet-head h2 { font-size: clamp(1.35rem, 3.6vw, 1.75rem); font-weight: 900; letter-spacing: 0.08em; line-height: 1.3; padding-right: 11rem; }
   .sheet-head .by { font-family: var(--sans); font-size: 0.85rem; color: var(--ink-3); margin-top: 0.3rem; }
   .sheet-head-actions {
     position: absolute; top: 1rem; right: 1rem;
@@ -449,7 +449,7 @@
   .sheet-speak:hover { border-color: var(--accent-2); color: var(--accent); }
   .sheet-speak.on { background: var(--accent); border-color: var(--accent); color: #fff; }
   .sheet-speak.on:hover { background: var(--accent-2); border-color: var(--accent-2); color: #fff; }
-  /* 分享卡入口（仅已配卡的 12 篇显示） */
+  /* 系统分享（Web Share API） */
   .sheet-share {
     height: 36px; padding: 0 0.9rem; border-radius: 18px;
     border: 1px solid var(--line-strong); background: rgba(255,253,248,0.85);
@@ -457,55 +457,27 @@
     letter-spacing: 0.06em; cursor: pointer; display: inline-flex;
     align-items: center; gap: 0.3rem; transition: all 0.18s; white-space: nowrap;
   }
-  .sheet-share::before { content: '❖'; font-size: 0.82rem; line-height: 1; color: var(--accent); }
+  .sheet-share::before { content: '↗'; font-size: 0.92rem; line-height: 1; color: var(--accent); }
   .sheet-share:hover { border-color: var(--accent-2); color: var(--accent); }
-  .sheet-share[hidden] { display: none; }
   @media (max-width: 520px) {
-    .sheet-head h2 { padding-right: 11rem; }
+    .sheet-head h2 { padding-right: 9.2rem; }
     .sheet-head-actions { top: 0.85rem; right: 0.9rem; gap: 0.3rem; }
     .sheet-speak, .sheet-share { height: 32px; padding: 0 0.65rem; font-size: 0.72rem; }
     .sheet-close { width: 32px; height: 32px; }
   }
 
-  /* 分享卡弹层 */
-  .share-overlay {
-    position: fixed; inset: 0; z-index: 300;
-    background: rgba(32,32,29,0.72); backdrop-filter: blur(3px);
-    display: none; align-items: center; justify-content: center;
-    padding: 1.2rem; overflow-y: auto;
+  /* 分享降级提示（仅不支持系统分享时短暂显示） */
+  .share-toast {
+    position: fixed; left: 50%; bottom: 1.6rem; transform: translate(-50%, 12px);
+    z-index: 300; max-width: min(90vw, 34rem);
+    background: var(--ink); color: var(--paper);
+    padding: 0.7rem 1.2rem; border-radius: 22px;
+    font-family: var(--sans); font-size: 0.82rem; letter-spacing: 0.03em;
+    text-align: center; line-height: 1.5;
+    opacity: 0; pointer-events: none; transition: all 0.24s ease;
+    box-shadow: 0 8px 26px rgba(0,0,0,0.2);
   }
-  .share-overlay.on { display: flex; }
-  .share-dialog {
-    position: relative; width: auto; max-width: 100%; max-height: 100%;
-    display: flex; flex-direction: column; align-items: center; gap: 0.9rem;
-  }
-  .share-dialog img {
-    display: block; max-height: calc(100dvh - 10rem); max-width: min(92vw, 460px);
-    width: auto; height: auto; border-radius: 8px;
-    box-shadow: 0 18px 50px rgba(0,0,0,0.35);
-  }
-  .share-close {
-    position: absolute; top: -0.4rem; right: -0.4rem;
-    width: 36px; height: 36px; border-radius: 50%;
-    border: 1px solid var(--line-strong); background: var(--card);
-    color: var(--ink-2); font-size: 1.1rem; cursor: pointer;
-    display: grid; place-items: center; z-index: 2;
-  }
-  .share-close:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
-  .share-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; justify-content: center; }
-  .share-actions .btn { background: rgba(255,253,248,0.94); color: var(--ink-2); border-color: rgba(255,253,248,0.6); }
-  .share-actions .btn:hover { background: #fff; color: var(--accent); }
-  .share-actions .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .share-actions .btn.primary:hover { background: var(--accent-2); border-color: var(--accent-2); color: #fff; }
-  .share-hint {
-    min-height: 1.2rem; font-size: 0.78rem; color: #f6f1e7;
-    text-align: center; letter-spacing: 0.04em;
-  }
-  @media (max-width: 520px) {
-    .share-overlay { padding: 0.8rem; }
-    .share-dialog img { max-width: 94vw; max-height: calc(100dvh - 9rem); }
-    .share-close { top: -0.2rem; right: 0; }
-  }
+  .share-toast.on { opacity: 1; transform: translate(-50%, 0); }
   /* 逐句高亮跟读 */
   .sheet-body .sent { border-radius: 4px; transition: background-color 0.16s, box-shadow 0.16s; }
   .sheet-body .sent.speaking { background: rgba(176, 122, 64, 0.16); box-shadow: 0 0 0 3px rgba(176, 122, 64, 0.16); }
@@ -816,7 +788,7 @@
       <div class="by" id="sheetBy"></div>
       <div class="sheet-head-actions">
         <button class="sheet-speak" id="speakBtn" aria-label="朗读正文">朗读</button>
-        <button class="sheet-share" id="shareBtn" aria-label="查看分享卡" hidden>分享卡</button>
+        <button class="sheet-share" id="shareBtn" aria-label="分享本篇">分享</button>
         <button class="sheet-close" id="sheetClose" aria-label="关闭">✕</button>
       </div>
     </div>
@@ -831,18 +803,7 @@
   </div>
 </div>
 
-<!-- 分享卡弹层（由详情页「分享卡」按钮唤起） -->
-<div class="share-overlay" id="shareOverlay" role="dialog" aria-modal="true" aria-label="国风分享卡">
-  <div class="share-dialog">
-    <button class="share-close" id="shareClose" aria-label="关闭">✕</button>
-    <img id="shareImg" src="./design-preview/daily-poem-card/output/xhs-01-p064.jpg" alt="国风分享卡">
-    <div class="share-actions">
-      <a class="btn primary" id="shareDownload" download>下载图片</a>
-      <button class="btn" id="shareCopy">复制文案</button>
-    </div>
-    <div class="share-hint" id="shareHint" role="status" aria-live="polite"></div>
-  </div>
-</div>
+<div class="share-toast" id="shareToast" role="status" aria-live="polite"></div>
 
 <script src="data.js"></script>
 <script>
@@ -1701,35 +1662,64 @@
     c003: { file: 'xhs-12-c003.jpg', title: '滕王阁序', quote: '落霞与孤鹜齐飞，秋水共长天一色。', info: '王勃 · 唐 · 骈文' }
   };
   const SHARE_BASE = './design-preview/daily-poem-card/output/';
-  function openShareCard(id) {
-    const c = SHARE_CARDS[id];
-    if (!c) return;
-    $('#shareImg').src = SHARE_BASE + c.file;
-    $('#shareImg').alt = '《' + c.title + '》国风分享卡';
-    $('#shareDownload').href = SHARE_BASE + c.file;
-    $('#shareDownload').download = '墨韵-' + c.title + '.jpg';
-    $('#shareHint').textContent = '';
-    $('#shareOverlay').classList.add('on');
+  // 支持分享图片的浏览器预先把卡片图缓存成 File，点击时同步唤起系统分享（保住用户手势）
+  const shareFileCache = {};
+  function warmShareFiles() {
+    if (!navigator.share || !navigator.canShare) return;
+    Object.keys(SHARE_CARDS).forEach(id => {
+      const c = SHARE_CARDS[id];
+      fetch(SHARE_BASE + c.file).then(r => r.ok ? r.blob() : null).then(blob => {
+        if (!blob) return;
+        const file = new File([blob], c.file, { type: 'image/jpeg' });
+        if (navigator.canShare({ files: [file] })) shareFileCache[id] = file;
+      }).catch(() => {});
+    });
   }
-  function closeShareCard() {
-    $('#shareOverlay').classList.remove('on');
-    $('#shareHint').textContent = '';
+  let shareToastTimer = null;
+  function showShareToast(msg) {
+    const el = $('#shareToast');
+    el.textContent = msg;
+    el.classList.add('on');
+    clearTimeout(shareToastTimer);
+    shareToastTimer = setTimeout(() => el.classList.remove('on'), 3600);
   }
-  function copyShareText(id) {
+  async function shareCurrent(id) {
+    const item = byId[id];
+    if (!item) return;
     const c = SHARE_CARDS[id];
-    if (!c) return;
-    const text = '《' + c.title + '》' + c.quote + ' —— ' + c.info + '（墨韵 · 诗词学习站）';
-    const done = () => { $('#shareHint').textContent = '文案已复制，去分享吧～'; };
+    const base = (location.origin && location.origin !== 'null')
+      ? location.origin + location.pathname
+      : location.href.split('?')[0].split('#')[0];
+    const url = base + '?id=' + encodeURIComponent(id);
+    const title = '《' + (item.title || '') + '》— 墨韵 · 诗词学习站';
+    const text = c
+      ? '《' + c.title + '》' + c.quote + ' —— ' + c.info + '（墨韵 · 诗词学习站）'
+      : '《' + (item.title || '') + '》' + (item.author ? item.author + ' · ' : '') + '一起读诗吧（墨韵 · 诗词学习站）';
+    const data = { title, text, url };
+    // 已配卡的 12 篇：若浏览器支持分享图片，直接把国风卡片一并分享到微信/朋友圈
+    const file = shareFileCache[id];
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share(Object.assign({}, data, { files: [file] })); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    // 否则调用系统分享面板（标题 + 名句 + 该篇精准链接）
+    if (navigator.share) {
+      try { await navigator.share(data); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    // 桌面端等不支持 Web Share 的浏览器：复制文案与深链作为兜底
+    const payload = text + ' ' + url;
+    const ok = () => showShareToast('已复制分享文案与链接，打开微信粘贴即可分享～');
     const fallback = () => {
       const ta = document.createElement('textarea');
-      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      ta.value = payload; ta.style.position = 'fixed'; ta.style.opacity = '0';
       document.body.appendChild(ta); ta.select();
-      try { document.execCommand('copy'); done(); }
-      catch (e) { $('#shareHint').textContent = '复制失败，请手动复制'; }
+      try { document.execCommand('copy'); ok(); }
+      catch (e) { showShareToast('当前浏览器不支持系统分享，请手动复制地址分享'); }
       ta.remove();
     };
     if (navigator.clipboard && window.isSecureContext) {
-      navigator.clipboard.writeText(text).then(done, fallback);
+      navigator.clipboard.writeText(payload).then(ok, fallback);
     } else fallback();
   }
 
@@ -1751,7 +1741,6 @@
     $('#sheetTitle').textContent = item.title || '';
     $('#sheetBy').textContent = item.author ? `${item.dynasty ? item.dynasty + ' · ' : ''}${item.author}` : (item.dynasty || '');
     $('#sheetBody').innerHTML = detailHTML(item);
-    $('#shareBtn').hidden = !SHARE_CARDS[id];
 
     const isDone = done.has(id);
     const btn = $('#doneBtn');
@@ -1772,7 +1761,6 @@
   }
 
   function closeDetail() {
-    closeShareCard();
     stopSpeech();
     $('#overlay').classList.remove('on');
     document.body.style.overflow = '';
@@ -2313,11 +2301,7 @@ function renderProgress() {
         const card = e.target.closest('.card');
         if (card) { e.preventDefault(); openDetail(card.dataset.id); }
       }
-      if (e.key === 'Escape') {
-        if ($('#shareOverlay').classList.contains('on')) { closeShareCard(); return; }
-        if ($('#overlay').classList.contains('on')) closeDetail();
-      }
-      if ($('#shareOverlay').classList.contains('on')) return;
+      if (e.key === 'Escape' && $('#overlay').classList.contains('on')) closeDetail();
       if ($('#overlay').classList.contains('on')) {
         if (e.key === 'ArrowLeft') navigate(-1);
         if (e.key === 'ArrowRight') navigate(1);
@@ -2326,10 +2310,7 @@ function renderProgress() {
 
     // sheet controls
     $('#speakBtn').addEventListener('click', toggleSpeech);
-    $('#shareBtn').addEventListener('click', () => { if (currentId) openShareCard(currentId); });
-    $('#shareClose').addEventListener('click', closeShareCard);
-    $('#shareOverlay').addEventListener('click', e => { if (e.target === $('#shareOverlay')) closeShareCard(); });
-    $('#shareCopy').addEventListener('click', () => { if (currentId) copyShareText(currentId); });
+    $('#shareBtn').addEventListener('click', () => { if (currentId) shareCurrent(currentId); });
     if (audioEl) {
       audioEl.addEventListener('timeupdate', onAudioTime);
       audioEl.addEventListener('ended', () => { if (audioMode) stopSpeech(); });
@@ -2366,8 +2347,9 @@ function renderProgress() {
     refreshCounts();
     renderAll();
     loadAudioIndex();
+    warmShareFiles();
     bind();
-    // 深链：?id=p064 直接打开该篇详情（分享卡二维码用）
+    // 深链：?id=p064 直接打开该篇详情（分享链接/二维码用）
     try {
       const deepId = new URLSearchParams(location.search).get('id');
       if (deepId && byId[deepId]) openDetail(deepId);
