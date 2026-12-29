@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>分享面板与卡片样板 · 墨韵</title>
+<link rel="icon" href="data:,">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #efe9dc; color: #20201d;
+    font-family: 'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;
+    padding: 28px; display: flex; gap: 28px; align-items: flex-start; justify-content: center; flex-wrap: wrap; }
+  .stage { background: #20201d; border-radius: 12px; padding: 20px; display: flex; flex-direction: column; align-items: center; }
+  .stage img { width: 300px; border-radius: 6px; box-shadow: 0 12px 40px rgba(0,0,0,.4); }
+  .actions { display: flex; gap: 12px; margin-top: 18px; }
+  .btn { font-size: 14px; padding: 10px 24px; border-radius: 22px; border: 1.5px solid rgba(255,253,248,.6);
+    background: rgba(255,253,248,.94); color: #46443e; cursor: pointer; }
+  .btn.primary { background: #a8342a; border-color: #a8342a; color: #fff; }
+  .close { align-self: flex-end; color: #fff; font-size: 16px; margin-bottom: 8px; }
+  .note { max-width: 300px; font-size: 13px; color: #6f6b62; line-height: 1.7; }  .seal-preview { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+  .seal-preview img { width: 64px; height: 64px; box-shadow: none; border-radius: 0; }
+</style>
+</head>
+<body>
+<div class="stage">
+  <div class="close">✕</div>
+  <img id="card" alt="分享卡">
+  <div class="actions">
+    <button class="btn">保存图片</button>
+    <button class="btn primary">分享</button>
+  </div>
+</div>
+<div class="note">
+  <b>样板改动</b><br>
+  ① 去掉 toast 与面板下方所有提示语，只保留卡片图 +「保存图片 / 分享」两个按钮<br>
+  ② 诗题、朝代作者、诗歌正文作为一个整体紧凑排布，整块垂直居中，题与内容不分家<br>
+  ③ 去掉底部「一年级上」等年级信息及细线，二维码改为底部居中（含「扫码 · 读全诗」）<br>
+  ④ 右上角朱砂印章改为圆润圆形，内嵌远山与水波线条<br>
+  ⑤ 背景统一为连续宣纸底，叠加无硬边的淡花青、淡赭石与化开的远山云气，有水墨色彩但不分裂
+  <div class="seal-preview"><img src="assets/moyun-seal.png" alt="新印章"> 新印章放大</div>
+</div>
+<script src="../../data.js"></script>
+<script src="../../data/qr.js"></script>
+<script>
+(function () {
+  const $ = s => document.querySelector(s);
+  const item = window.POETRY_DATA.poems.find(x => x.id === 'p001');
+  const seal = new Image();
+  seal.src = 'assets/moyun-seal.png';
+  seal.onload = render;
+  function render() {
+    const W = 1080, H = 1440, cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d');
+    const serif = "'KaiTi','STKaiti','Noto Serif SC','Songti SC',serif";
+    const sans = "'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif";
+    // 连续宣纸底 + 柔和无边界的水墨晕染（淡花青 / 淡赭石 / 淡墨），不出现硬边色块
+    ctx.fillStyle = '#f7f2e8'; ctx.fillRect(0, 0, W, H);
+    function inkWash(cx, cy, r, rgb, alpha) {
+      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+      g.addColorStop(0, 'rgba(' + rgb + ',' + alpha + ')');
+      g.addColorStop(0.55, 'rgba(' + rgb + ',' + (alpha * 0.45).toFixed(3) + ')');
+      g.addColorStop(1, 'rgba(' + rgb + ',0)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    }
+    inkWash(150, 230, 560, '74,112,118', 0.11);   // 左上淡花青
+    inkWash(930, 1000, 580, '181,133,43', 0.09);  // 右下淡赭石
+    inkWash(540, 660, 640, '60,62,58', 0.05);     // 中部淡墨云气
+    inkWash(960, 160, 420, '92,124,116', 0.06);   // 右上淡青灰
+    // 化开的远山剪影：渐变 + 柔焦，边缘完全融入宣纸，不压住底部二维码
+    ctx.save();
+    try { ctx.filter = 'blur(12px)'; } catch (e) {}
+    const mg = ctx.createLinearGradient(0, 880, 0, 1190);
+    mg.addColorStop(0, 'rgba(68,104,112,0.16)');
+    mg.addColorStop(0.55, 'rgba(68,104,112,0.07)');
+    mg.addColorStop(1, 'rgba(68,104,112,0)');
+    ctx.fillStyle = mg;
+    ctx.beginPath();
+    ctx.moveTo(-40, 1140);
+    ctx.bezierCurveTo(120, 960, 260, 1010, 420, 890);
+    ctx.bezierCurveTo(560, 790, 680, 980, 820, 920);
+    ctx.bezierCurveTo(940, 870, 1040, 1000, 1120, 960);
+    ctx.lineTo(1120, 1190); ctx.lineTo(-40, 1190); ctx.closePath(); ctx.fill();
+    const mg2 = ctx.createLinearGradient(0, 1020, 0, 1210);
+    mg2.addColorStop(0, 'rgba(56,70,68,0.10)');
+    mg2.addColorStop(1, 'rgba(56,70,68,0)');
+    ctx.fillStyle = mg2;
+    ctx.beginPath();
+    ctx.moveTo(-40, 1190);
+    ctx.bezierCurveTo(180, 1080, 360, 1160, 560, 1040);
+    ctx.bezierCurveTo(740, 940, 920, 1120, 1120, 1060);
+    ctx.lineTo(1120, 1210); ctx.lineTo(-40, 1210); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    // 细微宣纸纤维点
+    let seed = 20261229;
+    const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    for (let i = 0; i < 160; i++) {
+      ctx.fillStyle = 'rgba(90,78,58,' + (0.012 + rnd() * 0.02).toFixed(3) + ')';
+      ctx.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 2, 1);
+    }
+    // 新印章
+    ctx.drawImage(seal, 896, 58, 108, 108);
+    // 诗题 / 作者 / 正文打包为一个整体居中块，题与内容不分家
+    const rawLines = String(item.pinyin || item.content || '').split('\n').map(l => l.replace(/\{[^}]*\}/g, '').trim()).filter(Boolean);
+    const maxW = 880, zoneTop = 210, zoneBottom = 1130, zoneH = zoneBottom - zoneTop;
+    let fsize = 48, wrapped = [], lh = 0;
+    for (let sz = 48; sz >= 20; sz -= 2) {
+      ctx.font = "400 " + sz + "px " + serif;
+      const out = [];
+      for (const rl of rawLines) {
+        let cur = '';
+        for (const ch of rl) {
+          if (ctx.measureText(cur + ch).width > maxW) { out.push(cur); cur = ch; }
+          else cur += ch;
+        }
+        if (cur) out.push(cur);
+      }
+      lh = sz * 1.85;
+      wrapped = out;
+      if (86 + 54 + 62 + out.length * lh <= zoneH) { fsize = sz; break; }
+      fsize = sz;
+    }
+    let truncated = false;
+    const bodyMaxH = zoneH - 202;
+    if (wrapped.length * lh > bodyMaxH) {
+      const maxLines = Math.max(1, Math.floor(bodyMaxH / lh));
+      wrapped = wrapped.slice(0, maxLines);
+      wrapped[wrapped.length - 1] = wrapped[wrapped.length - 1].replace(/[，。；、]+$/, '') + '……';
+      truncated = true;
+    }
+    const blockH = 86 + 54 + 62 + wrapped.length * lh;
+    const blockTop = zoneTop + (zoneH - blockH) / 2;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#2f2d28'; ctx.font = "400 86px " + serif;
+    ctx.fillText(item.title, W / 2, blockTop + 86);
+    ctx.fillStyle = 'rgba(51,49,44,.62)'; ctx.font = "400 26px " + sans;
+    ctx.fillText([item.dynasty, item.author].filter(Boolean).join(' · '), W / 2, blockTop + 86 + 54);
+    ctx.font = "400 " + fsize + "px " + serif;
+    ctx.fillStyle = '#2f2d28';
+    const bodyStart = blockTop + 86 + 54 + 62 + fsize * 0.85;
+    wrapped.forEach((line, i) => ctx.fillText(line, W / 2, bodyStart + i * lh));
+    // 二维码底部居中
+    const q = window.POETRY_QR['p001'], n = q[0], bin = atob(q[1]), size = 150, x = (W - size) / 2, y = 1182, cell = size / (n + 4);
+    ctx.fillStyle = '#fbf8f0'; ctx.fillRect(x, y, size, size);
+    ctx.fillStyle = '#2f2d28';
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+      const idx = r * n + c;
+      if (bin[idx >> 3] && (bin[idx >> 3].charCodeAt(0) & (0x80 >> (idx & 7)))) ctx.fillRect(x + (c + 2) * cell, y + (r + 2) * cell, Math.ceil(cell), Math.ceil(cell));
+    }
+    ctx.fillStyle = '#6f6b62'; ctx.font = "400 17px " + sans; ctx.textAlign = 'center';
+    ctx.fillText('扫码 · 读全诗', W / 2, 1366);
+    $('#card').src = cv.toDataURL('image/jpeg', 0.92);
+  }
+})();
+</script>
+</body>
+</html>
