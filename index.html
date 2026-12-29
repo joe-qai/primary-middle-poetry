@@ -4,7 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>墨韵 · K12语文诗歌全集</title>
-<meta name="description" content="K12 必背诗歌、文言文、散文、课外篇与国外诗，含拼音、译文、赏析与考点。">
+<meta name="description" content="K12 必背诗歌、文言文、散文、课外篇与国外诗，含拼音、译文、赏析、朗读与考点。">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="墨韵 · 诗词学习站">
+<meta property="og:title" content="墨韵 · K12语文诗歌全集">
+<meta property="og:description" content="K12 必背诗歌、文言文、散文、课外篇与国外诗，含拼音、译文、赏析、朗读与考点。">
+<meta property="og:url" content="https://joe-qai.github.io/primary-middle-poetry/">
+<meta property="og:image" content="https://joe-qai.github.io/primary-middle-poetry/design-preview/daily-poem-card/output/xhs-01-p064.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:,">
 <style>
   :root {
@@ -1661,20 +1668,6 @@
     p023: { file: 'xhs-11-p023.jpg', title: '晓出净慈寺送林子方', quote: '接天莲叶无穷碧，映日荷花别样红。', info: '杨万里 · 宋 · 七言绝句' },
     c003: { file: 'xhs-12-c003.jpg', title: '滕王阁序', quote: '落霞与孤鹜齐飞，秋水共长天一色。', info: '王勃 · 唐 · 骈文' }
   };
-  const SHARE_BASE = './design-preview/daily-poem-card/output/';
-  // 支持分享图片的浏览器预先把卡片图缓存成 File，点击时同步唤起系统分享（保住用户手势）
-  const shareFileCache = {};
-  function warmShareFiles() {
-    if (!navigator.share || !navigator.canShare) return;
-    Object.keys(SHARE_CARDS).forEach(id => {
-      const c = SHARE_CARDS[id];
-      fetch(SHARE_BASE + c.file).then(r => r.ok ? r.blob() : null).then(blob => {
-        if (!blob) return;
-        const file = new File([blob], c.file, { type: 'image/jpeg' });
-        if (navigator.canShare({ files: [file] })) shareFileCache[id] = file;
-      }).catch(() => {});
-    });
-  }
   let shareToastTimer = null;
   function showShareToast(msg) {
     const el = $('#shareToast');
@@ -1695,32 +1688,32 @@
     const text = c
       ? '《' + c.title + '》' + c.quote + ' —— ' + c.info + '（墨韵 · 诗词学习站）'
       : '《' + (item.title || '') + '》' + (item.author ? item.author + ' · ' : '') + '一起读诗吧（墨韵 · 诗词学习站）';
-    const data = { title, text, url };
-    // 已配卡的 12 篇：若浏览器支持分享图片，直接把国风卡片一并分享到微信/朋友圈
-    const file = shareFileCache[id];
-    if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share(Object.assign({}, data, { files: [file] })); return; }
-      catch (e) { if (e && e.name === 'AbortError') return; }
-    }
-    // 否则调用系统分享面板（标题 + 名句 + 该篇精准链接）
-    if (navigator.share) {
-      try { await navigator.share(data); return; }
-      catch (e) { if (e && e.name === 'AbortError') return; }
-    }
-    // 桌面端等不支持 Web Share 的浏览器：复制文案与深链作为兜底
     const payload = text + ' ' + url;
-    const ok = () => showShareToast('已复制分享文案与链接，打开微信粘贴即可分享～');
-    const fallback = () => {
-      const ta = document.createElement('textarea');
-      ta.value = payload; ta.style.position = 'fixed'; ta.style.opacity = '0';
-      document.body.appendChild(ta); ta.select();
-      try { document.execCommand('copy'); ok(); }
-      catch (e) { showShareToast('当前浏览器不支持系统分享，请手动复制地址分享'); }
-      ta.remove();
+    const inWeChat = /MicroMessenger/i.test(navigator.userAgent);
+    const copyFallback = () => {
+      const ok = () => showShareToast(inWeChat
+        ? '已复制文案与链接，粘贴到微信即可发送；也可点右上角 ··· 分享'
+        : '已复制分享文案与链接，打开微信粘贴即可分享～');
+      const fallback = () => {
+        const ta = document.createElement('textarea');
+        ta.value = payload; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); ok(); }
+        catch (e) { showShareToast('请手动复制地址栏链接分享'); }
+        ta.remove();
+      };
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(payload).then(ok, fallback);
+      } else fallback();
     };
-    if (navigator.clipboard && window.isSecureContext) {
-      navigator.clipboard.writeText(payload).then(ok, fallback);
-    } else fallback();
+    // 微信内置浏览器不开放网页程序化调起其分享面板，直接复制，避免「调起却无内容」
+    if (inWeChat) { copyFallback(); return; }
+    // 系统浏览器：只分享标题 + 文案 + 精准深链（不附带文件，微信对系统分享 File 兼容差）
+    if (navigator.share) {
+      try { await navigator.share({ title, text, url }); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    copyFallback();
   }
 
   function openDetail(id) {
@@ -2347,7 +2340,6 @@ function renderProgress() {
     refreshCounts();
     renderAll();
     loadAudioIndex();
-    warmShareFiles();
     bind();
     // 深链：?id=p064 直接打开该篇详情（分享链接/二维码用）
     try {
