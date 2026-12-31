@@ -473,8 +473,15 @@
     .sheet-close { width: 32px; height: 32px; }
   }
 
-  /* 分享降级提示（仅不支持系统分享时短暂显示） */
-  /* 不支持系统分享图片时的长按保存/转发视图 */
+  /* 详情页底部学习参考口径 */
+  .source-note {
+    margin: 1.6rem 0 0.4rem; padding: 0.65rem 0.9rem;
+    border-top: 1px dashed var(--line-2);
+    font-family: var(--sans); font-size: 0.72rem; line-height: 1.65;
+    color: var(--ink-4); text-align: center;
+  }
+
+  /* 分享卡片长按保存视图 */
   .share-img-view {
     position: fixed; inset: 0; z-index: 310;
     background: rgba(32,32,29,0.86);
@@ -1109,7 +1116,8 @@
     if (item.tags && item.tags.length) {
       parts.push(`<div class="block"><div class="label">标签</div><div class="chip-row">${item.tags.map(t => `<span class="tag2">${esc(t)}</span>`).join(' ')}</div></div>`);
     }
-    return parts.join('');
+    return parts.join('') +
+      '<div class="source-note">本页译文、赏析与考点为本站整理编写，供学习参考；默写与考试要求请以现行统编教材及当地考试说明为准。</div>';
   }
   function plainLines(text) {
     return String(text || '').split('\n').map(s => esc(s.trim())).filter(Boolean);
