@@ -705,6 +705,7 @@
   let currentScreen = 'home';
   function show(name) {
     currentScreen = name;
+    disarmExit();
     SCREENS.forEach(s => {
       const el = $('#scr-' + s);
       if (el) el.classList.toggle('on', s === name);
@@ -713,12 +714,25 @@
   }
 
   let toastTimer = null;
-  function toast(msg) {
+  function toast(msg, ms) {
     const el = $('#toast');
     el.textContent = msg;
     el.classList.add('on');
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('on'), 1700);
+    toastTimer = setTimeout(() => el.classList.remove('on'), ms || 1700);
+  }
+  // 站内 toast 二次确认，替代浏览器原生 confirm
+  let armedExit = null, armedExitTimer = null;
+  function disarmExit() {
+    armedExit = null;
+    if (armedExitTimer) { clearTimeout(armedExitTimer); armedExitTimer = null; }
+  }
+  function confirmExitByToast(key, msg, onConfirm) {
+    if (armedExit === key) { disarmExit(); onConfirm(); return; }
+    armedExit = key;
+    toast(msg, 2600);
+    if (armedExitTimer) clearTimeout(armedExitTimer);
+    armedExitTimer = setTimeout(disarmExit, 2600);
   }
 
   /* ============================================================
@@ -1079,12 +1093,13 @@
 
   function quitQuiz() {
     if (!run) return;
-    if (!window.confirm('退出本关？本关成绩不会保存哦')) return;
-    const wasListen = !!(run.lv && run.lv.listen);
-    clearQuestionTimer();
-    stopAudio(); stopSnippet();
-    run = null;
-    if (wasListen) backHome(); else showLevels();
+    confirmExitByToast('quiz', '再点一次「退出」放弃本关成绩', function () {
+      const wasListen = !!(run.lv && run.lv.listen);
+      clearQuestionTimer();
+      stopAudio(); stopSnippet();
+      run = null;
+      if (wasListen) backHome(); else showLevels();
+    });
   }
 
   /* ============================================================
@@ -1268,11 +1283,12 @@
 
   function leaveMatch() {
     if (!match || !match.playing) { backHome(); return; }
-    if (!window.confirm('退出本局？本局成绩不会保存哦')) return;
-    match.playing = false;
-    cancelAnimationFrame(match.raf);
-    match = null;
-    backHome();
+    confirmExitByToast('match', '再点一次「退出」放弃本局成绩', function () {
+      match.playing = false;
+      cancelAnimationFrame(match.raf);
+      match = null;
+      backHome();
+    });
   }
 
   /* ============================================================
