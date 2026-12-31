@@ -1,3 +1,13 @@
+---
+AIGC:
+  Label: "1"
+  ContentProducer: 001191340100MA8QP9WJ5400000
+  ProduceID: 82f35b2e-410e-434a-bccb-1937f029e132:3bf0b75c-1bfd-4919-afac-b2cf9858158a
+  ReservedCode1: ""
+  ContentPropagator: 001191340100MA8QP9WJ5400000
+  PropagateID: 82f35b2e-410e-434a-bccb-1937f029e132:3bf0b75c-1bfd-4919-afac-b2cf9858158a
+  ReservedCode2: ""
+---
 # 课程标准背诵篇目与站内收录对照表
 
 > 依据：中华人民共和国教育部《义务教育语文课程标准（2022 年版）》附录 1「优秀诗文背诵推荐篇目」，共 135 篇（段）：1~6 年级 75 篇、7~9 年级 60 篇（段）。
