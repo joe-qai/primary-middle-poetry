@@ -596,27 +596,6 @@
   .nav-arrows .btn { padding: 0.6rem 0.8rem; }
   @media (max-width: 380px) { .nav-arrows .txt { display: none; } }
 
-  /* ============ PROGRESS PANEL ============ */
-  .prog-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1rem; }
-  @media (max-width: 680px) { .prog-wrap { grid-template-columns: 1fr; } }
-  .prog-card {
-    background: var(--card); border: 1px solid var(--line);
-    border-radius: var(--radius-lg); padding: 1.4rem 1.5rem; box-shadow: var(--shadow-1);
-  }
-  .prog-card h3 { font-size: 1rem; font-weight: 700; letter-spacing: 0.06em; margin-bottom: 0.3rem; }
-  .prog-card .sub { font-family: var(--sans); font-size: 0.74rem; color: var(--ink-4); margin-bottom: 1rem; }
-  .ring-wrap { display: flex; align-items: center; gap: 1.2rem; }
-  .ring { position: relative; width: 92px; height: 92px; flex-shrink: 0; }
-  .ring svg { transform: rotate(-90deg); }
-  .ring .val {
-    position: absolute; inset: 0; display: grid; place-items: center;
-    font-family: var(--sans); font-size: 1.15rem; font-weight: 700; color: var(--ink);
-  }
-  .ring .val small { font-size: 0.62rem; color: var(--ink-4); font-weight: 400; }
-  .ring-legend { font-family: var(--sans); font-size: 0.8rem; color: var(--ink-3); line-height: 1.9; }
-  .ring-legend b { color: var(--ink); }
-  .prog-actions { margin-top: 1rem; display: flex; gap: 0.5rem; flex-wrap: wrap; }
-
   /* ============ STORY / PROSE READER ============ */
   .reader-title { font-size: 1.15rem; font-weight: 700; letter-spacing: 0.05em; margin-bottom: 0.3rem; }
   .reader-meta { font-family: var(--sans); font-size: 0.76rem; color: var(--ink-4); margin-bottom: 1.1rem; }
@@ -691,9 +670,6 @@
     .sheet-speak { font-size: 0.8rem; }
     .sheet-by, .sheet-kicker { font-size: 0.78rem; }
 
-    /* 进度页 */
-    .prog-card h3 { font-size: 0.96rem; }
-    .prog-card .sub { font-size: 0.8rem; }
   }
 
   /* 诗人组合 */
@@ -760,7 +736,6 @@
     <button class="nav-btn" data-panel="foreign">外国<span class="n" id="navForeN"></span></button>
     <button class="nav-btn" data-panel="classics">名篇<span class="n" id="navClsN"></span></button>
     <button class="nav-btn" data-panel="figures">名人<span class="n" id="navFigN"></span></button>
-    <button class="nav-btn" data-panel="progress">进度</button>
     <a class="nav-btn nav-go" href="game/index.html">闯关</a>
     <div class="nav-spacer"></div>
     <div class="progress-pill" id="navProgress">已学 <b>0</b></div>
@@ -788,7 +763,6 @@
   <section class="panel" id="panel-classics"></section>
   <section class="panel" id="panel-figures"></section>
   <section class="panel" id="panel-search"></section>
-  <section class="panel" id="panel-progress"></section>
 
   <div class="empty" id="emptyState">
     <div class="big">⊙</div>
@@ -2273,72 +2247,6 @@
     });
   }
 
-function renderProgress() {
-    const host = $('#panel-progress');
-    const total = allItems.length;
-    const doneCount = allItems.filter(x => done.has(x.id)).length;
-    const pct = total ? Math.round(doneCount / total * 100) : 0;
-
-    const byKind = {};
-    allItems.forEach(x => {
-      byKind[x._kind] = byKind[x._kind] || { total: 0, done: 0 };
-      byKind[x._kind].total++;
-      if (done.has(x.id)) byKind[x._kind].done++;
-    });
-
-    const ring = (p, size) => {
-      const r = (size - 10) / 2;
-      const c = 2 * Math.PI * r;
-      return `<svg width="${size}" height="${size}">
-        <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="rgba(60,45,20,0.08)" stroke-width="8"/>
-        <circle cx="${size/2}" cy="${size/2}" r="${r}" fill="none" stroke="var(--jade)" stroke-width="8"
-          stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - p/100)}"/>
-      </svg>`;
-    };
-
-    const rows = [
-      ['poem', '诗歌'], ['foreign', '国外诗'], ['prose', '散文'], ['extra', '课外'], ['classics', '名篇']
-    ].map(([k, label]) => {
-      const o = byKind[k] || { total: 0, done: 0 };
-      return `<div style="display:flex;justify-content:space-between;align-items:center;padding:0.35rem 0;border-bottom:1px dashed var(--line);">
-        <span>${label}</span>
-        <span style="font-family:var(--sans);font-size:0.82rem;"><b style="color:var(--jade)">${o.done}</b> / ${o.total}</span>
-      </div>`;
-    }).join('');
-
-    host.innerHTML = `
-      <div class="sec-head j"><div class="glyph">进</div><div><h2>学习进度</h2><p>记录足迹 · 温故知新</p></div></div>
-      <div class="prog-wrap">
-        <div class="prog-card">
-          <h3>总进度</h3>
-          <div class="sub">已学会 ${doneCount} / ${total} 篇</div>
-          <div class="ring-wrap">
-            <div class="ring">${ring(pct, 92)}<div class="val">${pct}<small>%</small></div></div>
-            <div class="ring-legend">
-              已完成 <b>${doneCount}</b> 篇<br>
-              待学习 <b>${total - doneCount}</b> 篇
-            </div>
-          </div>
-          <div class="prog-actions">
-            <button class="btn" id="resetProgress">清空进度</button>
-          </div>
-        </div>
-        <div class="prog-card">
-          <h3>分类统计</h3>
-          <div class="sub">各板块完成情况</div>
-          <div style="font-family:var(--sans);font-size:0.86rem;color:var(--ink-2);">${rows}</div>
-        </div>
-      </div>`;
-
-    const rb = $('#resetProgress');
-    if (rb) rb.onclick = () => {
-      if (confirm('确定清空所有学习进度吗？')) {
-        done.clear(); saveDone(); refreshCounts(); renderProgress();
-        renderAll();
-      }
-    };
-  }
-
   // ============================================================
   //  REFRESH / ROUTING
   // ============================================================
@@ -2377,7 +2285,6 @@ function renderProgress() {
     renderForeign();
     renderGroupCards();
     renderSearch();
-    renderProgress();
     updateEmpty();
   }
 
@@ -2396,7 +2303,7 @@ function renderProgress() {
     else if (active === 'modern') count = modernPoems.filter(matchesFilter).length;
     else if (active === 'classics') count = (D.classics || []).filter(matchesFilter).length;
     else if (active === 'figures') count = FIGURES_DATA.length;
-    else count = 1; // progress always visible
+    else count = 1;
     $('#emptyState').classList.toggle('on', count === 0);
   }
 
@@ -2405,8 +2312,6 @@ function renderProgress() {
   function activatePanel(name) {
     $$('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.panel === name));
     $$('.panel').forEach(p => p.classList.toggle('on', p.id === 'panel-' + name));
-    // toolbar only for content panels
-    $('#toolbar').style.display = name === 'progress' ? 'none' : '';
     updateEmpty();
   }
 
