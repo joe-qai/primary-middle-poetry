@@ -3,9 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>诗词闯关 · 听音辨诗 · 九宫格对诗 · 墨韵</title>
-<meta name="description" content="墨韵诗词闯关：五关试炼（补句、猜作者、听音辨诗、限时混合）+ 听音辨诗练习 + 九宫格对诗，诗库取自墨韵全集，纯前端离线可玩。">
-<link rel="icon" href="data:,">
+<title>诗词闯关 · 听音辨诗 · 拼诗卷 · 墨韵</title>
+<meta name="description" content="墨韵诗词闯关：五关试炼（补句、猜作者、听音辨诗、限时混合）+ 听音辨诗练习 + 拼诗卷（按序还原整首诗），诗库取自墨韵全集，纯前端离线可玩。"><link rel="icon" href="data:,">
 <style>
   :root {
     --ink: #20201d; --ink-2: #46443e; --ink-3: #6f6b62; --ink-4: #9a958a;
@@ -239,36 +238,48 @@
   .res-new { display: inline-block; margin-top: 0.5rem; font-size: 0.78rem; color: var(--accent); letter-spacing: 0.14em; }
   .res-acts { display: flex; justify-content: center; gap: 0.65rem; flex-wrap: wrap; margin-top: 1.5rem; }
 
-  /* ============ 九宫格对诗 ============ */
-  .m-top { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 1.3rem 0 0.7rem; }
-  .m-title { display: flex; align-items: center; gap: 0.5rem; font-family: var(--serif); font-size: 1.02rem; letter-spacing: 0.1em; color: var(--ink-2); }
-  .m-time { display: flex; align-items: baseline; gap: 0.15rem; font-family: var(--serif); }
-  .m-time b { font-size: 1.55rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
-  .m-time span { font-size: 0.74rem; color: var(--ink-3); }
-  .m-time.low b { color: var(--accent); animation: lowPulse 0.9s ease-in-out infinite; }
-  @keyframes lowPulse { 50% { opacity: 0.45; } }
-  .m-bar { height: 5px; border-radius: 3px; background: rgba(60, 45, 20, 0.1); overflow: hidden; margin-bottom: 0.85rem; }
-  .m-bar i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, var(--jade), var(--gold)); }
-  .m-info { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; font-size: 0.8rem; color: var(--ink-3); margin-bottom: 0.75rem; }
-  .m-info b { font-family: var(--serif); font-size: 1.25rem; color: var(--ink); }
-  .m-combo { font-size: 0.76rem; color: var(--accent); opacity: 0; transition: opacity 0.2s; }
-  .m-combo.on { opacity: 1; }
-  .m-board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; }
-  .m-card {
-    display: flex; align-items: center; justify-content: center; text-align: center;
-    min-height: 82px; padding: 0.5rem 0.4rem; border: 1.5px solid var(--line); border-radius: 12px;
-    background: var(--card); font-family: var(--serif); font-size: clamp(0.98rem, 2.8vw, 1.12rem);
-    letter-spacing: 0.02em; line-height: 1.5; cursor: pointer; color: var(--ink);
-    transition: transform 0.15s, border-color 0.15s, background 0.15s, opacity 0.2s, box-shadow 0.15s;
-  }
-  .m-card:hover:not(:disabled) { transform: translateY(-2px); border-color: var(--gold); }
-  .m-card.sel { border-color: var(--accent); background: var(--accent-bg); box-shadow: 0 0 0 2px rgba(168, 52, 42, 0.18); }
-  .m-card.ok { border-color: var(--jade); background: var(--jade-bg); color: var(--jade); font-weight: 600; cursor: default; }
-  .m-card.ok::after { content: ' ✓'; font-family: var(--sans); font-size: 0.72rem; }
-  .m-card.shake { animation: shake 0.32s ease; }
-  @keyframes shake { 20% { transform: translateX(-4px); } 45% { transform: translateX(4px); } 70% { transform: translateX(-2px); } 90% { transform: translateX(2px); } }
-  .m-rule { margin-top: 1rem; font-size: 0.78rem; color: var(--ink-3); line-height: 1.8; text-align: center; }
-  .m-rule b { color: var(--ink-2); }
+  /* ============ 拼诗卷 ============ */
+  .sc-top { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 1.3rem 0 0.7rem; }
+  .sc-title { font-family: var(--serif); font-size: 1.02rem; letter-spacing: 0.1em; color: var(--ink-2); }
+  .sc-kicker { font-size: 0.72rem; letter-spacing: 0.16em; color: var(--ink-4); text-align: center; margin-top: .2rem; }
+  .sc-poem-title { font-family: var(--serif); font-size: 1.5rem; letter-spacing: .1em; text-align: center; margin: .35rem 0 .15rem; }
+  .sc-poem-by { font-size: .82rem; color: var(--ink-3); text-align: center; }
+  .sc-sub { font-size: .78rem; color: var(--ink-3); text-align: center; margin: .5rem 0 1rem; }
+  .sc-sub b { color: var(--jade); }
+  .sc-acts { display: flex; align-items: center; gap: .5rem; }
+  .sc-toggle { font-family: var(--sans); font-size: .76rem; padding: .4rem .8rem; border-radius: 20px;
+    border: 1px solid var(--line-2); background: var(--card); color: var(--ink-2); cursor: pointer; transition: all .18s; white-space: nowrap; }
+  .sc-toggle:hover { border-color: var(--accent); color: var(--accent); }
+  .sc-toggle.on { background: var(--accent-bg); border-color: var(--accent); color: var(--accent); }
+  .sc-frame { max-width: 520px; margin: 0 auto 1.2rem; }
+  .sc-rod { height: 14px; border-radius: 7px; background: linear-gradient(180deg,#a98b62,#7d613f 55%,#5d462b); box-shadow: 0 2px 6px rgba(60,45,20,.22); }
+  .sc-paper { background: linear-gradient(180deg,#fffdf8,#fbf7ec 60%,#f6f0e2);
+    border-left: 1px solid rgba(125,97,63,.22); border-right: 1px solid rgba(125,97,63,.22);
+    padding: 1.5rem 1.3rem; min-height: 230px; display: flex; flex-direction: column;
+    justify-content: center; gap: .5rem; box-shadow: var(--shadow-1); }
+  .sc-line { text-align: center; font-family: var(--serif); font-size: clamp(1rem,3.6vw,1.24rem);
+    letter-spacing: .08em; line-height: 1.85; color: var(--ink); min-height: 1.9em; border-radius: 6px; }
+  .sc-line.blank { color: rgba(60,45,20,.18); font-size: .85rem; letter-spacing: .2em; }
+  .sc-line.filled { animation: landIn .34s ease both; }
+  .sc-line ruby rt { font-size: .5em; color: var(--accent); font-weight: 400; }
+  @keyframes landIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+  .sc-done { text-align: center; margin-top: .6rem; font-size: .82rem; color: var(--jade); }
+  .sc-done[hidden] { display: none; }
+  .sc-done-acts { display: flex; gap: .6rem; justify-content: center; margin-top: .7rem; flex-wrap: wrap; }
+  .sc-done-acts[hidden] { display: none; }
+  .sc-pool-label { text-align: center; font-size: .76rem; color: var(--ink-4); margin: 0 0 .7rem; letter-spacing: .12em; }
+  .sc-pool { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .65rem; }
+  .sc-card { font-family: var(--serif); font-size: 1rem; letter-spacing: .06em; line-height: 1.5;
+    padding: .75rem .5rem; min-height: 58px; border: 1px solid var(--line-2); border-radius: 10px;
+    background: var(--card); color: var(--ink); cursor: pointer; box-shadow: var(--shadow-1);
+    transition: transform .16s,border-color .16s,box-shadow .16s; display: grid; place-items: center; text-align: center; }
+  .sc-card:hover:not(:disabled) { transform: translateY(-2px); border-color: var(--gold); box-shadow: var(--shadow-2); }
+  .sc-card.used { opacity: .28; pointer-events: none; box-shadow: none; }
+  .sc-card.shake { animation: shake .32s ease; border-color: var(--accent); }
+  .sc-card ruby rt { font-size: .5em; color: var(--accent); }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-5px)} 75%{transform:translateX(5px)} }
+  .sc-rule { margin-top: 1rem; font-size: .78rem; color: var(--ink-3); line-height: 1.8; text-align: center; }
+  .sc-rule b { color: var(--ink-2); }
 
   .toast {
     position: fixed; left: 50%; bottom: 2.2rem; z-index: 60; transform: translateX(-50%) translateY(12px);
@@ -284,11 +295,14 @@
     .hero-watermark { top: -8%; right: -12%; }
     .sc-head h2 { font-size: 1.35rem; }
     .opt { font-size: 1.02rem; }
-    .m-board { gap: 0.45rem; }
-    .m-card { min-height: 78px; padding: 0.42rem 0.3rem; }
+    .sc-acts { gap: .3rem; }
+    .sc-toggle { font-size: .7rem; padding: .38rem .6rem; }
+    .sc-paper { padding: 1.2rem .9rem; min-height: 200px; }
+    .sc-pool { grid-template-columns: 1fr; }
+    .sc-card { min-height: 54px; }
   }
   @media (max-width: 380px) {
-    .m-card { font-size: 0.92rem; }
+    .sc-poem-title { font-size: 1.28rem; }
     .lv-main b { font-size: 1rem; }
   }
   @media (hover: none) {
@@ -315,10 +329,10 @@
       <div class="hero-inner">
         <p class="kicker">以诗为戏 · 以词为友</p>
         <h1 class="hero-title">诗词<span class="accent">闯关</span></h1>
-        <p class="hero-lead">五关试炼 · 听音辨诗 · 九宫格对诗</p>
+        <p class="hero-lead">五关试炼 · 听音辨诗 · 拼诗卷</p>
         <div class="hero-stats">
           <div><b id="statWorks">—</b><span>篇目入题</span></div>
-          <div><b id="statPairs">—</b><span>成对诗句</span></div>
+          <div><b id="statPairs">—</b><span>可拼篇目</span></div>
           <div><b id="statAudio">—</b><span>可听朗读</span></div>
           <div><b id="statBest">0</b><span>最高得分</span></div>
         </div>
@@ -340,14 +354,13 @@
             </span>
           </button>
           <button class="mode-card match" type="button" data-go="match">
-            <span class="mode-glyph" aria-hidden="true">对</span>
+            <span class="mode-glyph" aria-hidden="true">卷</span>
             <span class="mode-body">
-              <b>九宫格对诗</b>
-              <em>九张诗牌，给每个上句找到它的下句<br>60 秒限时</em>
-              <span class="mode-meta" id="matchMeta">最佳 0 分</span>
+              <b>拼诗卷</b>
+              <em>打乱诗句，按正确顺序还原整首<br>每局 3 首 · 不限时</em>
+              <span class="mode-meta" id="matchMeta">可拼 0 首</span>
             </span>
-          </button>
-        </div>
+          </button>        </div>
         <aside class="daily" id="dailyCard" hidden></aside>
         <p class="kbd-hint">键盘 1–4 选答案 · Enter 下一题 · Esc 返回</p>
       </div>
@@ -412,45 +425,56 @@
     </div>
   </section>
 
-  <!-- ============ 九宫格对诗 ============ -->
+  <!-- ============ 拼诗卷 ============ -->
   <section class="screen" id="scr-match">
     <div class="inner narrow">
-      <div class="m-top">
+      <div class="sc-top">
         <button class="btn-ghost" type="button" id="mLeave">← 退出</button>
-        <div class="m-title">九宫格对诗</div>
-        <div class="m-time" id="mTimeWrap"><b id="mTime">60</b><span>秒</span></div>
+        <div class="sc-title">拼诗卷</div>
+        <div class="sc-acts">
+          <button class="sc-toggle" type="button" id="scHintToggle">首句提示：关</button>
+          <button class="sc-toggle" type="button" id="scRestart">换一组</button>
+        </div>
       </div>
-      <div class="m-bar"><i id="mBarFill"></i></div>
-      <div class="m-info">
-        <span>已配 <b id="mPairs">0</b> 对</span>
-        <span class="m-combo" id="mCombo"></span>
-        <span>最佳 <b id="mBestNow">0</b> 分</span>
+      <div class="sc-kicker" id="scKicker">第 1 / 3 首</div>
+      <h2 class="sc-poem-title" id="scTitle"></h2>
+      <div class="sc-poem-by" id="scBy"></div>
+      <div class="sc-sub" id="scSub"></div>
+      <div class="sc-frame">
+        <div class="sc-rod"></div>
+        <div class="sc-paper" id="scPaper"></div>
+        <div class="sc-rod"></div>
+        <div class="sc-done" id="scDone" hidden>✓ 拼成一首，诗句归位啦</div>
+        <div class="sc-done-acts" id="scDoneActs" hidden>
+          <button class="btn-ghost" type="button" id="scListenBtn">▶ 听原诗</button>
+          <button class="btn-main" type="button" id="mNextPoem">下一首 →</button>
+        </div>
       </div>
-      <div class="m-board" id="mBoard"></div>
-      <p class="m-rule">九张诗牌里藏着 <b>4 组上下句</b> 和 1 句干扰句 · 点两张牌配成一对 <b>+2 秒</b> · 配错 <b>−3 秒</b> · 清盘 <b>+3 秒</b></p>
+      <p class="sc-pool-label" id="scPoolLabel">按正确顺序点选诗句</p>
+      <div class="sc-pool" id="scPool"></div>
+      <p class="sc-rule">不限时、无干扰句 · 按诗句先后顺序点选，还原整首诗 · 拼成后可试听原诗朗读</p>
     </div>
   </section>
 
-  <!-- ============ 九宫格对诗 · 结算 ============ -->
+  <!-- ============ 拼诗卷 · 结算 ============ -->
   <section class="screen" id="scr-match-result">
     <div class="inner narrow">
       <div class="res-card">
-        <p class="res-kicker">九宫格对诗 · 历史最佳 <span id="mResBest">0</span> 分</p>
+        <p class="res-kicker">拼诗卷 · 本局完成</p>
+        <h2 class="res-title">三卷诗成</h2>
         <div class="res-nums">
-          <div><b id="mResScore">0</b><span>本局得分</span></div>
-          <div><b id="mResPairs">0</b><span>配对对数</span></div>
-          <div><b id="mResCombo">0</b><span>最高连击</span></div>
+          <div><b id="mResPoems">0</b><span>拼成篇目</span></div>
+          <div><b id="mResLines">0</b><span>归位诗句</span></div>
+          <div><b id="mResHints">0</b><span>首句提示</span></div>
+          <div><b id="mResMiss">0</b><span>点错次数</span></div>
         </div>
-        <p class="res-new" id="mResNew" hidden>新纪录！</p>
         <div class="res-acts">
           <button class="btn-main" type="button" id="mAgain">再来一局</button>
           <button class="btn-ghost" type="button" id="mHome">回首页</button>
         </div>
       </div>
     </div>
-  </section>
-
-</main>
+  </section></main>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <noscript><p style="text-align:center;padding:2rem">诗词闯关需要启用 JavaScript 才能玩哦～</p></noscript>
@@ -511,9 +535,6 @@
   const nextCount = new Map();     // 下句 -> 出现次数
   const authors = [];              // 可作选项的作者
   const authorSeen = new Set();
-  const MATCH_PAIRS = [];          // 九宫格用：上下句互为唯一的“干净”对子（句长 4-7）
-  const DECOY_POOL = [];           // 九宫格干扰句候选
-
   (function buildPools() {
     for (const it of WORKS) {
       if (!it.pinyin) continue;
@@ -548,15 +569,35 @@
       }
     }
     for (const [k, arr] of byLen) byLen.set(k, Array.from(new Set(arr)));
-    for (const p of pairs) {
-      if (prevCount.get(p.prev) !== 1 || nextCount.get(p.next) !== 1) continue;
-      if (p.prev.length < 4 || p.prev.length > 7 || p.next.length < 4 || p.next.length > 7) continue;
-      MATCH_PAIRS.push(p);
-    }
-    for (const c of clauseFirst.keys()) {
-      if (c.length >= 4 && c.length <= 7) DECOY_POOL.push(c);
-    }
   })();
+  const SCROLL_POOL = (window.POETRY_DATA && window.POETRY_DATA.poems ? window.POETRY_DATA.poems : []).filter(function (x) {
+    if (x.level !== 'primary') return false;
+    const c = scrollChunks(x);
+    return c.length >= 4 && c.length <= 8 && c.every(function (s) { return s.replace(/\{[^}]*\}/g, '').length <= 16; });
+  });
+
+  // 切句：按行；若行数 < 4 则按句读再切，得到 4~8 个诗句块
+  function scrollChunks(item) {
+    let lines = String(item.pinyin || item.content || '').split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
+    if (lines.length < 4) {
+      const out = [];
+      lines.forEach(function (l) {
+        const parts = l.match(/[^，。！？；]+[，。！？；]?/g) || [l];
+        parts.forEach(function (p) { if (p.trim()) out.push(p.trim()); });
+      });
+      lines = out;
+    }
+    return lines;
+  }
+  function scrollRuby(text) {
+    let out = '', re = /([^{]+)\{([^}]*)\}/g, m, last = 0;
+    while ((m = re.exec(text))) {
+      out += m[1].slice(0, -1) + '<ruby>' + m[1].slice(-1) + '<rt>' + m[2] + '</rt></ruby>';
+      last = re.lastIndex;
+    }
+    return out + text.slice(last);
+  }
+
 
   // 听音辨诗题池：有音频、正文够长的篇目
   const LISTEN_POOL = WORKS.filter(function (w) {
@@ -679,7 +720,7 @@
   const STORE_KEY = 'learn:game:chinese';
   const LEGACY_KEY = 'moyun_game_v2';
   const LEGACY_V1_KEY = 'moyun_game_v1';
-  const store = { stars: {}, best: 0, listenBest: 0, matchBest: 0 };
+  const store = { stars: {}, best: 0, listenBest: 0, scrollBest: 0 };
   try {
     let text = localStorage.getItem(STORE_KEY);
     if (text == null) {
@@ -696,7 +737,7 @@
       store.stars = raw.stars && typeof raw.stars === 'object' ? raw.stars : {};
       store.best = +raw.best || 0;
       store.listenBest = +raw.listenBest || 0;
-      store.matchBest = +raw.matchBest || 0;
+      store.scrollBest = +raw.scrollBest || +raw.matchBest || 0;   // 兼容旧版 matchBest
     }
   } catch (e) { /* 隐私模式等：忽略，按全新进度处理 */ }
   // 兼容旧版存档（v1 的星级与最高分）
@@ -766,13 +807,13 @@
 
   function renderHome() {
     $('#statWorks').textContent = WORKS.length;
-    $('#statPairs').textContent = MATCH_PAIRS.length;
+    $('#statPairs').textContent = SCROLL_POOL.length;
     $('#statAudio').textContent = LISTEN_POOL.length;
     $('#statBest').textContent = store.best || 0;
     const cleared = LEVELS.filter(l => (store.stars[l.id] || 0) > 0).length;
     $('#quizMeta').textContent = '已通关 ' + cleared + ' / ' + LEVELS.length + ' 关';
     $('#listenMeta').textContent = '最佳 ' + (store.listenBest || 0) + ' 分 · 10 题一局';
-    $('#matchMeta').textContent = '最佳 ' + (store.matchBest || 0) + ' 分 · 60 秒';
+    $('#matchMeta').textContent = '可拼 ' + SCROLL_POOL.length + ' 首 · 每局 3 首';
     renderDaily();
   }
 
@@ -1116,191 +1157,105 @@
   }
 
   /* ============================================================
-     九宫格对诗
+     拼诗卷
      ============================================================ */
-  let match = null;
-
-  function buildMatchBoard() {
-    for (let attempt = 0; attempt < 300; attempt++) {
-      const chosen = [], texts = [];
-      let ok = true;
-      for (let i = 0; i < 4; i++) {
-        let got = null;
-        for (let k = 0; k < 80; k++) {
-          const p = rand(MATCH_PAIRS);
-          if (texts.indexOf(p.prev) >= 0 || texts.indexOf(p.next) >= 0) continue;
-          got = p; break;
-        }
-        if (!got) { ok = false; break; }
-        chosen.push(got);
-        texts.push(got.prev, got.next);
-      }
-      if (!ok) continue;
-
-      // 干扰句：与九宫格里任何一句都不构成上下句关系
-      let decoy = null;
-      for (let k = 0; k < 80; k++) {
-        const c = rand(DECOY_POOL);
-        if (texts.indexOf(c) >= 0) continue;
-        let bad = false;
-        for (const t of texts) {
-          if (pairKeys.has(c + '|' + t) || pairKeys.has(t + '|' + c)) { bad = true; break; }
-        }
-        if (!bad) { decoy = c; break; }
-      }
-      if (!decoy) continue;
-
-      // 总校核：九张牌之间除了计划的 4 对，不允许有别的“成对”关系
-      const all = texts.concat([decoy]);
-      const intended = new Set();
-      chosen.forEach(p => intended.add(p.prev + '|' + p.next));
-      for (let i = 0; i < all.length && ok; i++) {
-        for (let j = 0; j < all.length; j++) {
-          if (i === j) continue;
-          const key = all[i] + '|' + all[j];
-          if (pairKeys.has(key) && !intended.has(key)) { ok = false; break; }
-        }
-      }
-      if (!ok) continue;
-
-      const board = [];
-      chosen.forEach(function (p, idx) {
-        board.push({ text: p.prev, pairId: idx, role: 'prev', state: 'idle' });
-        board.push({ text: p.next, pairId: idx, role: 'next', state: 'idle' });
-      });
-      board.push({ text: decoy, pairId: -1, role: 'decoy', state: 'idle' });
-      return shuffle(board);
-    }
-    return null;
+  let scrollState = null;
+  function shuffleArr(a) {
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
   }
-
-  function renderMatchBoard() {
-    const host = $('#mBoard');
-    host.innerHTML = match.board.map(function (c, i) {
-      return '<button class="m-card' + (c.state === 'ok' ? ' ok' : '') + '" type="button" data-i="' + i + '"' + (c.state === 'ok' ? ' disabled' : '') + '>' + esc(c.text) + '</button>';
+  function pickScrollRound() {
+    const picks = [], used = {};
+    while (picks.length < 3 && picks.length < SCROLL_POOL.length) {
+      const it = SCROLL_POOL[Math.floor(Math.random() * SCROLL_POOL.length)];
+      if (used[it.id]) continue;
+      used[it.id] = true; picks.push(it);
+    }
+    picks.sort(function (a, b) { return scrollChunks(a).length - scrollChunks(b).length; });
+    return picks;
+  }
+  function startMatch() {
+    stopAudio(); stopSnippet();
+    if (!SCROLL_POOL.length) { toast('诗库没加载出来，刷新试试～'); return; }
+    $('#scHintToggle').classList.remove('on');
+    $('#scHintToggle').textContent = '首句提示：关';
+    scrollState = { round: pickScrollRound(), idx: 0, hintOn: false, stat: { lines: 0, hints: 0, miss: 0 } };
+    show('match');
+    loadScrollPoem();
+  }
+  function loadScrollPoem() {
+    const it = scrollState.round[scrollState.idx];
+    const lines = scrollChunks(it);
+    const pool = shuffleArr(lines.map(function (text, i) { return { text: text, idx: i, used: false }; }));
+    scrollState.poem = it; scrollState.lines = lines; scrollState.pool = pool;
+    scrollState.filled = 0; scrollState.wrong = 0; scrollState.done = false; scrollState.hinted = false;
+    $('#scKicker').textContent = '第 ' + (scrollState.idx + 1) + ' / ' + scrollState.round.length + ' 首';
+    $('#scTitle').textContent = it.title || '';
+    $('#scBy').textContent = [it.dynasty, it.author].filter(Boolean).join(' · ');
+    $('#scSub').innerHTML = '共 <b>' + lines.length + '</b> 句，按先后顺序点选归位';
+    $('#scDone').hidden = true; $('#scDoneActs').hidden = true; $('#scPoolLabel').textContent = '按正确顺序点选诗句';
+    renderScrollPaper(); renderScrollPool();
+    if (scrollState.hintOn) applyScrollHint();
+  }
+  function applyScrollHint() {
+    if (!scrollState || scrollState.filled !== 0 || scrollState.hinted) return;
+    scrollState.hinted = true; scrollState.stat.hints++;
+    scrollState.pool.forEach(function (c) { if (c.idx === 0) c.used = true; });
+    scrollState.filled = 1;
+    renderScrollPaper(); renderScrollPool();
+    toast('已为你放好首句');
+  }
+  function renderScrollPaper() {
+    $('#scPaper').innerHTML = scrollState.lines.map(function (l, i) {
+      if (i < scrollState.filled) return '<div class="sc-line filled">' + scrollRuby(l) + '</div>';
+      if (i === scrollState.filled && !scrollState.done) return '<div class="sc-line blank">· 下一句 ·</div>';
+      return '<div class="sc-line blank">· · ·</div>';
     }).join('');
-    $$('.m-card', host).forEach(function (b) {
-      b.addEventListener('click', function () { tapMatchCard(+b.dataset.i, b); });
+  }
+  function renderScrollPool() {
+    $('#scPool').innerHTML = scrollState.pool.map(function (c, i) {
+      return '<button class="sc-card' + (c.used ? ' used' : '') + '" type="button" data-i="' + i + '"' + (c.used ? ' disabled' : '') + '><span>' + scrollRuby(c.text) + '</span></button>';
+    }).join('');
+    $$('.sc-card', $('#scPool')).forEach(function (b) {
+      b.addEventListener('click', function () { tapScrollCard(Number(b.dataset.i), b); });
     });
   }
-
-  function startMatch() {
-    if (!MATCH_PAIRS.length) { toast('诗库没加载出来，刷新试试～'); return; }
-    const board = buildMatchBoard();
-    if (!board) { toast('诗库打了个盹，再来一次吧～'); return; }
-    stopAudio(); stopSnippet();
-    if (match) cancelAnimationFrame(match.raf);
-    match = { board: board, score: 0, pairs: 0, combo: 0, maxCombo: 0, sel: -1, playing: true, clearing: false, raf: 0, deadline: 0 };
-    $('#mPairs').textContent = '0';
-    $('#mCombo').classList.remove('on');
-    $('#mBestNow').textContent = store.matchBest || 0;
-    $('#mTimeWrap').classList.remove('low');
-    $('#mTime').textContent = '60';
-    show('match');
-    renderMatchBoard();
-    match.deadline = performance.now() + 60000;
-    tickMatch();
-  }
-
-  function newMatchBoard() {
-    const board = buildMatchBoard();
-    if (!board) { endMatch(); return; }
-    match.board = board;
-    match.sel = -1;
-    match.clearing = false;
-    renderMatchBoard();
-  }
-
-  function tapMatchCard(i, btn) {
-    if (!match || !match.playing || match.clearing) return;
-    const c = match.board[i];
-    if (!c || c.state !== 'idle') return;
-    if (match.sel === i) {                         // 再点一次：取消选中
-      match.sel = -1;
-      btn.classList.remove('sel');
-      return;
-    }
-    if (match.sel < 0) {                           // 第一张
-      match.sel = i;
-      btn.classList.add('sel');
-      return;
-    }
-    const si = match.sel;
-    const s = match.board[si];
-    const sbtn = $('.m-card[data-i="' + si + '"]', $('#mBoard'));
-    const isPair = s.pairId >= 0 && s.pairId === c.pairId && s.role !== c.role;
-
-    if (isPair) {
-      // 配对成功
-      s.state = 'ok'; c.state = 'ok';
-      if (sbtn) { sbtn.classList.add('ok'); sbtn.classList.remove('sel'); sbtn.disabled = true; }
-      btn.classList.add('ok'); btn.disabled = true;
-      match.sel = -1;
-      match.combo++;
-      match.maxCombo = Math.max(match.maxCombo, match.combo);
-      match.pairs++;
-      match.score += 10 + Math.min(match.combo - 1, 4) * 2;
-      match.deadline += 2000;
-      $('#mPairs').textContent = match.pairs;
-      const cb = $('#mCombo');
-      if (match.combo >= 2) { cb.textContent = '连击 ×' + match.combo; cb.classList.add('on'); }
-      else cb.classList.remove('on');
-      const leftPairs = match.board.filter(x => x.state === 'idle' && x.pairId >= 0).length;
-      if (leftPairs === 0) {
-        match.clearing = true;
-        match.deadline += 3000;
-        toast('清盘！+3 秒');
-        setTimeout(function () { if (match && match.playing) newMatchBoard(); }, 520);
-      }
+  function tapScrollCard(i, btn) {
+    if (!scrollState || scrollState.done) return;
+    const c = scrollState.pool[i];
+    if (!c || c.used) return;
+    if (c.idx === scrollState.filled) {
+      c.used = true; scrollState.filled++; scrollState.stat.lines++; scrollState.wrong = 0;
+      renderScrollPaper(); renderScrollPool();
+      if (scrollState.filled >= scrollState.lines.length) finishScrollPoem();
     } else {
-      // 配错：保留后点的那张为新的选中
-      match.combo = 0;
-      match.deadline -= 3000;
-      $('#mCombo').classList.remove('on');
-      match.sel = i;
-      if (sbtn) { sbtn.classList.remove('sel'); sbtn.classList.add('shake'); }
-      btn.classList.add('sel');
+      scrollState.wrong++; scrollState.stat.miss++;
       btn.classList.add('shake');
-      setTimeout(function () {
-        if (sbtn) sbtn.classList.remove('shake');
-        btn.classList.remove('shake');
-      }, 340);
-      toast('这两句不是一对哦 −3 秒');
+      setTimeout(function () { btn.classList.remove('shake'); }, 340);
+      toast('不是这一句哦，再想想～');
     }
   }
-
-  function tickMatch() {
-    if (!match || !match.playing) return;
-    const left = match.deadline - performance.now();
-    if (left <= 0) { endMatch(); return; }
-    $('#mTime').textContent = Math.ceil(left / 1000);
-    $('#mBarFill').style.width = Math.max(0, Math.min(100, left / 60000 * 100)) + '%';
-    $('#mTimeWrap').classList.toggle('low', left <= 10000);
-    match.raf = requestAnimationFrame(tickMatch);
+  function finishScrollPoem() {
+    scrollState.done = true;
+    $('#scDone').hidden = false;
+    $('#scDoneActs').hidden = false;
+    $('#scPoolLabel').textContent = '本首已完成';
+    $('#mNextPoem').textContent = scrollState.idx + 1 < scrollState.round.length ? '下一首 →' : '查看本局成绩';
+    $('#scSub').innerHTML = scrollState.wrong === 0 ? '一气呵成，<b>零失误</b>！' : '已完整还原，真棒！';
   }
-
-  function endMatch() {
-    if (!match) return;
-    match.playing = false;
-    cancelAnimationFrame(match.raf);
-    const isBest = match.score > (store.matchBest || 0);
-    if (isBest) store.matchBest = match.score;
-    saveStore();
-    $('#mResBest').textContent = store.matchBest;
-    $('#mResScore').textContent = match.score;
-    $('#mResPairs').textContent = match.pairs;
-    $('#mResCombo').textContent = match.maxCombo;
-    $('#mResNew').hidden = !isBest;
+  function nextScrollPoem() {
+    stopAudio();
+    if (scrollState.idx + 1 < scrollState.round.length) { scrollState.idx++; loadScrollPoem(); return; }
+    $('#mResPoems').textContent = scrollState.round.length;
+    $('#mResLines').textContent = scrollState.stat.lines;
+    $('#mResHints').textContent = scrollState.stat.hints;
+    $('#mResMiss').textContent = scrollState.stat.miss;
     show('match-result');
   }
-
   function leaveMatch() {
-    if (!match || !match.playing) { backHome(); return; }
+    if (!scrollState) { backHome(); return; }
     confirmExitByToast('match', '再点一次「退出」放弃本局成绩', function () {
-      match.playing = false;
-      cancelAnimationFrame(match.raf);
-      match = null;
-      backHome();
+      stopAudio(); scrollState = null; backHome();
     });
   }
 
@@ -1324,7 +1279,19 @@
   $('#qQuit').addEventListener('click', quitQuiz);
   $('#qNext').addEventListener('click', nextQuestion);
   $('#mLeave').addEventListener('click', leaveMatch);
-  $('#mAgain').addEventListener('click', function () { startMatch(); });
+  $('#mAgain').addEventListener('click', startMatch);
+  $('#mNextPoem').addEventListener('click', nextScrollPoem);
+  $('#scRestart').addEventListener('click', startMatch);
+  $('#scHintToggle').addEventListener('click', function () {
+    if (!scrollState) return;
+    const on = this.classList.toggle('on');
+    this.textContent = '首句提示：' + (on ? '开' : '关');
+    scrollState.hintOn = on;
+    if (on && !scrollState.done) applyScrollHint();
+  });
+  $('#scListenBtn').addEventListener('click', function () {
+    if (scrollState && scrollState.poem) toggleAudio(scrollState.poem.id, this);
+  });
   $('#mHome').addEventListener('click', backHome);
 
   document.addEventListener('keydown', function (e) {
@@ -1354,12 +1321,12 @@
 
   window.__moyun = {
     get run() { return run; },
-    get match() { return match; },
+    get match() { return scrollState; },
     get screen() { return currentScreen; },
     levels: LEVELS,
     works: WORKS.length,
-    poolInfo: { clauses: clauseFirst.size, pairs: pairs.length, matchPairs: MATCH_PAIRS.length, listen: LISTEN_POOL.length },
-    buildBoard: buildMatchBoard,
+    poolInfo: { clauses: clauseFirst.size, pairs: pairs.length, scrollPool: SCROLL_POOL.length, listen: LISTEN_POOL.length },
+    buildRound: pickScrollRound,
     buildLevel: buildLevel,
     qListen: qListen
   };
