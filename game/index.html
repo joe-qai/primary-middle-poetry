@@ -675,10 +675,23 @@
   /* ============================================================
      存档
      ============================================================ */
-  const STORE_KEY = 'moyun_game_v2';
+  // 存档：与家庭学习站统一使用 learn:<用途>:<学科> 约定
+  const STORE_KEY = 'learn:game:chinese';
+  const LEGACY_KEY = 'moyun_game_v2';
+  const LEGACY_V1_KEY = 'moyun_game_v1';
   const store = { stars: {}, best: 0, listenBest: 0, matchBest: 0 };
   try {
-    const raw = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
+    let text = localStorage.getItem(STORE_KEY);
+    if (text == null) {
+      // 迁移旧键 moyun_game_v2 → learn:game:chinese
+      const old = localStorage.getItem(LEGACY_KEY);
+      if (old != null) {
+        text = old;
+        localStorage.setItem(STORE_KEY, old);
+        localStorage.removeItem(LEGACY_KEY);
+      }
+    }
+    const raw = JSON.parse(text || '{}');
     if (raw && typeof raw === 'object') {
       store.stars = raw.stars && typeof raw.stars === 'object' ? raw.stars : {};
       store.best = +raw.best || 0;
@@ -688,8 +701,8 @@
   } catch (e) { /* 隐私模式等：忽略，按全新进度处理 */ }
   // 兼容旧版存档（v1 的星级与最高分）
   try {
-    const legacy = JSON.parse(localStorage.getItem('moyun_game_v1') || 'null');
-    if (legacy && typeof legacy === 'object' && !localStorage.getItem(STORE_KEY)) {
+    const legacy = JSON.parse(localStorage.getItem(LEGACY_V1_KEY) || 'null');
+    if (legacy && typeof legacy === 'object' && localStorage.getItem(STORE_KEY) == null) {
       if (legacy.stars) store.stars = legacy.stars;
       if (+legacy.best > store.best) store.best = +legacy.best || 0;
     }

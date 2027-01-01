@@ -843,7 +843,11 @@
 (function () {
   'use strict';
 
-  const STORE_KEY = 'moyun_progress_v2';
+  // 学习记录：与数学站、英语站统一使用 learn:<用途>:<学科> 约定
+  const STORE_KEY = 'learn:done:chinese';
+  const LEGACY_STORE_KEY = 'moyun_progress_v2';
+  const DAILY_KEY = 'learn:daily:chinese';
+  const STREAK_KEY = 'learn:streak';
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 
@@ -884,8 +888,49 @@
 
   // ---- progress store ----
   let done = new Set();
-  try { const raw = localStorage.getItem(STORE_KEY); if (raw) done = new Set(JSON.parse(raw)); } catch (e) {}
+  try {
+    let raw = localStorage.getItem(STORE_KEY);
+    if (raw == null) {
+      // 迁移旧键 moyun_progress_v2 → learn:done:chinese
+      raw = localStorage.getItem(LEGACY_STORE_KEY);
+      if (raw != null) {
+        localStorage.setItem(STORE_KEY, raw);
+        localStorage.removeItem(LEGACY_STORE_KEY);
+      }
+    }
+    if (raw) done = new Set(JSON.parse(raw));
+  } catch (e) {}
   function saveDone() { try { localStorage.setItem(STORE_KEY, JSON.stringify([...done])); } catch (e) {} }
+  function pad2(n) { return n < 10 ? '0' + n : String(n); }
+  function localDate(d) {
+    const t = d || new Date();
+    return t.getFullYear() + '-' + pad2(t.getMonth() + 1) + '-' + pad2(t.getDate());
+  }
+  function addDays(dateStr, n) {
+    const t = new Date(dateStr + 'T00:00:00');
+    t.setDate(t.getDate() + n);
+    return localDate(t);
+  }
+  // 每日学习记录（与数学站同结构）+ 三站共用总打卡 learn:streak
+  function recordStudy(delta, touchStreak) {
+    try {
+      const daily = JSON.parse(localStorage.getItem(DAILY_KEY) || '{}') || {};
+      const d = localDate();
+      const cur = daily[d] || { lessons: 0, right: 0, wrong: 0 };
+      cur.lessons = Math.max(0, (Number(cur.lessons) || 0) + delta);
+      daily[d] = cur;
+      const keys = Object.keys(daily).sort();
+      while (keys.length > 60) delete daily[keys.shift()];
+      localStorage.setItem(DAILY_KEY, JSON.stringify(daily));
+      if (!touchStreak) return;
+      const st = JSON.parse(localStorage.getItem(STREAK_KEY) || '{}') || {};
+      if (st.last !== d) {
+        st.days = st.last === addDays(d, -1) ? (Number(st.days) || 0) + 1 : 1;
+        st.last = d;
+        localStorage.setItem(STREAK_KEY, JSON.stringify(st));
+      }
+    } catch (e) {}
+  }
 
   // ---- ruby pinyin parser ----
   // markup: 字{pīn} — text outside braces is plain; {p} attaches to preceding char
@@ -1887,8 +1932,8 @@
   }
 
   function toggleDone(id) {
-    if (done.has(id)) { done.delete(id); }
-    else { done.add(id); }
+    if (done.has(id)) { done.delete(id); recordStudy(-1, false); }
+    else { done.add(id); recordStudy(1, true); }
     saveDone();
     refreshCounts();
     // update button
